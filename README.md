@@ -58,7 +58,7 @@ The platform brings together three core pillars:
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm, pnpm, or yarn
 - Docker & Docker Compose (for local database & cache) OR a remote PostgreSQL instance ([Neon](https://neon.tech))
 - Rust & Cargo (to run Soroban smart contract tests)
@@ -68,5 +68,99 @@ The platform brings together three core pillars:
 
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/nallely-lopez/RizoDAO.git](https://github.com/nallely-lopez/RizoDAO.git)
+   git clone https://github.com/RizoDAO/RizoDAO.git
    cd RizoDAO
+   ```
+
+2. **Install dependencies** (`prisma generate` runs automatically on `postinstall`):
+   ```bash
+   npm install
+   ```
+
+3. **Configure environment variables:**
+   ```bash
+   cp .env.example .env.local
+   ```
+   Fill in every value in `.env.local`. See [Environment variables](#-environment-variables) below.
+
+4. **Start a local database** (skip this step if you use Neon):
+   ```bash
+   docker compose up -d
+   ```
+
+5. **Run migrations and seed the catalog:**
+   ```bash
+   npx prisma migrate dev
+   npm run seed
+   ```
+
+6. **Start the dev server:**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
+
+### Running the Soroban contract tests
+
+```bash
+cargo test --manifest-path contracts/rizo-loyalty/Cargo.toml
+cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
+```
+
+---
+
+## 🔑 Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | ✅ | PostgreSQL connection string (Neon or local Docker) |
+| `NEXTAUTH_SECRET` | ✅ | Random 32+ character string (`openssl rand -base64 32`) |
+| `NEXTAUTH_URL` | ✅ | Base URL of the app, e.g. `http://localhost:3000` |
+| `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
+| `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar Testnet keypair |
+| `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
+| `STELLAR_NETWORK` / `STELLAR_HORIZON_URL` | ➖ | Network and Horizon endpoint (defaults to Testnet) |
+| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token |
+| `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
+| `SBT_CONTRACT_ID` | ➖ | Deployed `rizo-sbt` contract ID |
+| `RESEND_API_KEY` / `EMAIL_FROM` | ➖ | Transactional email via Resend |
+
+Never commit `.env`, `.env.local` or any file with real secrets.
+
+---
+
+## 🗂️ Project Structure
+
+```
+app/            Next.js App Router pages and API routes (app/api/*)
+components/     React components grouped by feature (tienda, agenda, feed, tokens…)
+contracts/      Soroban smart contracts in Rust (rizo-loyalty, rizo-sbt)
+hooks/          React hooks (wallet, Stellar payments, tokens)
+lib/            Server utilities: auth, Stellar clients, validation, rate limiting, email
+prisma/         Database schema, migrations and seed
+store/          Zustand stores (cart, tokens)
+```
+
+---
+
+## 🗺️ Roadmap
+
+The project is moving from a Testnet demo to a production-ready platform:
+
+1. **Contract hardening** — admin-only minting, transfers and burns in `rizo-loyalty`.
+2. **Mainnet readiness** — single network configuration, real USDC on-ramp (SEP-24), trustline handling.
+3. **Product & quality** — automated tests in CI, stylist SBT request flow, appointment emails, accessibility.
+
+Each item is tracked as a GitHub issue. Open issues labeled `Stellar Wave` are part of the [Stellar Wave Program on Drips](https://www.drips.network/wave/stellar).
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions! Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, branch naming, PR rules and how to earn rewards through **Drips Wave**.
+
+---
+
+## 📄 License
+
+RIZO is released under the [MIT License](LICENSE).
