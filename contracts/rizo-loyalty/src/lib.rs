@@ -55,6 +55,12 @@ impl RizoLoyalty {
             panic_with_error!(&env, LoyaltyError::InsufficientBalance);
         }
 
+        // A self-transfer is valid but must not change the balance.
+        if from == to {
+            env.events().publish((symbol_short!("tok_xfer"), from, to), amount);
+            return;
+        }
+
         let to_key = DataKey::Balance(to.clone());
         let to_balance: i128 = env.storage().persistent().get(&to_key).unwrap_or(0);
         let new_to_balance = to_balance
@@ -172,6 +178,18 @@ mod tests {
         client.transfer(&from, &to, &200);
         assert_eq!(client.get_balance(&from), 300);
         assert_eq!(client.get_balance(&to), 200);
+    }
+
+    #[test]
+    fn test_self_transfer_preserves_balance() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let id = env.register_contract(None, RizoLoyalty);
+        let client = RizoLoyaltyClient::new(&env, &id);
+        let user = Address::generate(&env);
+        client.add_tokens(&user, &500);
+        client.transfer(&user, &user, &200);
+        assert_eq!(client.get_balance(&user), 500);
     }
 
     #[test]
