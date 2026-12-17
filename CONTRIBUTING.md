@@ -140,11 +140,11 @@ Use lowercase letters and hyphens only. Keep descriptions under 40 characters.
 - [ ] `npm run lint` reports no errors
 - [ ] New Stellar/Soroban code includes unit tests (see section 4)
 - [ ] You haven't committed `.env.local`, `.env`, or any file containing secrets
-- [ ] Your branch is up to date with `main`
+- [ ] Your branch is up to date with `develop`
 
 **PR process:**
 
-1. Push your branch and open a PR against `main`.
+1. Push your branch and open a PR against `develop` (the default branch).
 2. Fill in the PR description: what changed, why, and how to test it.
 3. Assign the PR to yourself and request review from at least one maintainer.
 4. Address review comments with new commits (do not force-push after review starts).
@@ -291,7 +291,7 @@ RIZO takes part in the [Stellar Wave Program](https://www.drips.network/wave/ste
 
 1. Sign in to [Drips Wave](https://www.drips.network/wave/login) with GitHub and complete identity verification (KYC). It is required to apply to issues and to withdraw rewards.
 2. During an active Wave, find RIZO issues in the [Stellar Wave issue list](https://www.drips.network/wave/stellar/issues) and **apply from Drips**. Please don't start coding before you are assigned.
-3. Once a maintainer assigns you, open a PR against `main` that references the issue (`Closes #123`).
+3. Once a maintainer assigns you, open a PR against `develop` that references the issue (`Closes #123`).
 4. Keep the PR small and follow the checklist in [section 3](#3-submitting-a-pull-request). Maintainers mark the issue as resolved after the merge, and it must be resolved **before the Wave ends** to count.
 5. After the issue closes, you and the maintainer can leave each other a review in Drips within 14 days.
 
