@@ -227,6 +227,9 @@ Copy the returned contract ID and update `LOYALTY_CONTRACT_ID` and `NEXT_PUBLIC_
 
 | Function | Description |
 |----------|-------------|
+| `add_tokens(user, amount)` | Adds loyalty tokens to a user (requires user authorization) |
+| `transfer(from, to, amount)` | Transfers tokens from an authorized source account after checking its balance |
+| `burn(user, amount)` | Burns tokens with the owner's authorization; admin authorization is deferred until issue #62 lands |
 | `register_purchase(user, amount)` | Records a purchase and grants tokens (1 token per 10 units) |
 | `get_balance(user)` | Returns the user's current token balance |
 | `check_discount(user)` | Returns the applicable discount (0, 10, or 15) |
