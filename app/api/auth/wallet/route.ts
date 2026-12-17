@@ -17,7 +17,7 @@ const PUBLIC_USER_SELECT = {
 
 export async function POST(req: NextRequest) {
   // Rate limit
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   // Validate body

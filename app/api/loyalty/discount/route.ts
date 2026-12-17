@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 
 export async function GET(req: NextRequest) {
   // Rate limit
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   // Validate query params

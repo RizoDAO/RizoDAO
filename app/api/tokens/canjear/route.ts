@@ -28,7 +28,7 @@ const CANJE_CONFIG: Record<
 
 export async function POST(req: NextRequest) {
   // Rate limit
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   const user = await getAuthUser(req);

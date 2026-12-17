@@ -200,7 +200,7 @@ async function reconcilePurchase(
 }
 
 export async function POST(req: NextRequest) {
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   const { data, error: valError } = await validateBody(req, pagoSchema);

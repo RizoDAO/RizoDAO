@@ -21,7 +21,7 @@ const postsQuerySchema = paginationSchema.extend({
 
 export async function GET(req: NextRequest) {
   // Rate limit
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   // Validate pagination + feed params
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   // Rate limit
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   // Identity is resolved from the server session (or a verified wallet token).
