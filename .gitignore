@@ -52,3 +52,6 @@ contracts/**/test_snapshots/
 
 # Cargo home cache that may appear inside contract dirs
 contracts/**/.cargo/
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -11,7 +11,7 @@ Thanks for your interest in contributing! RIZO is a Web3 beauty platform for the
 3. [Submitting a Pull Request](#3-submitting-a-pull-request)
 4. [Running Soroban Contract Tests](#4-running-soroban-contract-tests)
 5. [Code Style Guidelines](#5-code-style-guidelines)
-6. [Wave Bounty System](#6-wave-bounty-system)
+6. [Earning Rewards with Drips Wave](#6-earning-rewards-with-drips-wave)
 
 ---
 
@@ -21,7 +21,7 @@ Thanks for your interest in contributing! RIZO is a Web3 beauty platform for the
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| Node.js | 18+ | Use [nvm](https://github.com/nvm-sh/nvm) to manage versions |
+| Node.js | 20.9+ | Use [nvm](https://github.com/nvm-sh/nvm) to manage versions |
 | npm | 9+ | Comes with Node.js |
 | Rust | stable | Required only for Soroban contract work |
 | Stellar CLI | latest | Required only for contract deployment |
@@ -32,8 +32,8 @@ Thanks for your interest in contributing! RIZO is a Web3 beauty platform for the
 **1. Fork and clone the repo**
 
 ```bash
-git clone https://github.com/<your-username>/rizo-app.git
-cd rizo-app
+git clone https://github.com/<your-username>/RizoDAO.git
+cd RizoDAO
 ```
 
 **2. Install dependencies**
@@ -116,7 +116,7 @@ All branches must follow this pattern:
 | `fix/` | Bug fixes (non-breaking) |
 | `chore/` | Dependency updates, config changes, refactors with no behavior change |
 | `docs/` | Documentation-only changes |
-| `contract/` | Changes to the Soroban smart contract in `contracts/rizo-loyalty/` |
+| `contract/` | Changes to the Soroban smart contracts in `contracts/` |
 
 **Examples:**
 
@@ -167,7 +167,12 @@ chore: upgrade stellar-sdk to 14.6.1
 
 ## 4. Running Soroban Contract Tests
 
-The RizoLoyalty smart contract lives in `contracts/rizo-loyalty/` and is written in Rust using the Soroban SDK.
+RIZO has two Soroban smart contracts written in Rust:
+
+- `contracts/rizo-loyalty/` — the $RIZO loyalty token (balances, purchases, discounts, expiry).
+- `contracts/rizo-sbt/` — non-transferable stylist credentials (Soulbound Tokens).
+
+Both run in CI on every pull request.
 
 ### Requirements
 
@@ -187,11 +192,11 @@ cargo install --locked stellar-cli --features opt
 ### Running tests
 
 ```bash
-cd contracts/rizo-loyalty
-cargo test
+cargo test --manifest-path contracts/rizo-loyalty/Cargo.toml
+cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 ```
 
-This runs all 6 unit tests covering:
+The loyalty tests cover:
 
 - Token balance tracking
 - Discount tier calculation (0%, 10%, 15%)
@@ -254,7 +259,7 @@ Copy the returned contract ID and update `LOYALTY_CONTRACT_ID` and `NEXT_PUBLIC_
 ### Styling
 
 - Tailwind CSS utility classes only. No custom CSS files unless absolutely necessary.
-- Follow the existing color tokens and component patterns in `components/ui/`.
+- Follow the existing color tokens and component patterns in `components/` (warm browns such as `#3E2723`, `#8D6E63`, `#FAF8F5`).
 - Mobile-first responsive design.
 
 ### Comments
@@ -264,48 +269,41 @@ Copy the returned contract ID and update `LOYALTY_CONTRACT_ID` and `NEXT_PUBLIC_
 
 ---
 
-## 6. Wave Bounty System
+## 6. Earning Rewards with Drips Wave
 
-RIZO uses **Wave** to reward open-source contributors with RIZO tokens.
+RIZO takes part in the [Stellar Wave Program](https://www.drips.network/wave/stellar) on [Drips](https://www.drips.network/wave). Contributors earn rewards from the program's budget for resolving issues during a Wave.
 
 ### How it works
 
-1. Issues tagged `wave-bounty` have an attached token reward listed in the issue description.
-2. Comment on the issue to claim it before you start working.
-3. A maintainer will assign the issue to you.
-4. Submit your PR referencing the issue number (`Closes #123`).
-5. Once the PR is merged and reviewed, the bounty tokens are sent to your Stellar address.
+- A **Wave** is a 7-day contribution cycle that runs about once a month. Dates and budgets are listed on the [Stellar Wave page](https://www.drips.network/wave/stellar).
+- Issues that are part of the program carry the **`Stellar Wave`** label.
+- Each issue has a complexity set by the maintainers, which decides the points you earn:
 
-### Claiming your bounty
+| Complexity | Points | Typical scope |
+|---|---|---|
+| Trivial | 100 | Docs, typos, small UI fixes, config cleanup |
+| Medium | 150 | Standard features, involved bug fixes, tests |
+| High | 200 | Smart-contract changes, new integrations, large refactors |
 
-When your PR is merged, open a comment on the issue with:
+- At the end of a Wave, the reward budget is split among contributors in proportion to the points they earned.
 
-```
-Wave claim: <your Stellar public key>
-```
+### How to participate
 
-A maintainer will trigger the on-chain transfer via the RizoLoyalty contract.
-
-### Bounty tiers
-
-| Label | Token Reward | Typical Scope |
-|-------|-------------|---------------|
-| `wave-xs` | 50 RIZO | Typo fix, minor UI tweak |
-| `wave-sm` | 150 RIZO | Small bug fix, translation |
-| `wave-md` | 400 RIZO | Feature addition, significant bug fix |
-| `wave-lg` | 1000 RIZO | Major feature, contract upgrade |
-
-Token discounts apply at 500 and 1000 RIZO (10% and 15% off purchases). Tokens remain active as long as you make at least 2 contributions per month.
+1. Sign in to [Drips Wave](https://www.drips.network/wave/login) with GitHub and complete identity verification (KYC). It is required to apply to issues and to withdraw rewards.
+2. During an active Wave, find RIZO issues in the [Stellar Wave issue list](https://www.drips.network/wave/stellar/issues) and **apply from Drips**. Please don't start coding before you are assigned.
+3. Once a maintainer assigns you, open a PR against `main` that references the issue (`Closes #123`).
+4. Keep the PR small and follow the checklist in [section 3](#3-submitting-a-pull-request). Maintainers mark the issue as resolved after the merge, and it must be resolved **before the Wave ends** to count.
+5. After the issue closes, you and the maintainer can leave each other a review in Drips within 14 days.
 
 ### Rules
 
 - One contributor per issue at a time.
-- Bounty tokens are only issued for PRs merged into `main`.
-- Maintainers may adjust the reward up or down based on final scope.
-- If you abandon an issue after 7 days without activity, the maintainer may reassign it.
+- Ask in the issue if the scope is unclear before you start; maintainers may adjust the complexity.
+- Low-effort, untested or AI-generated code you don't understand will be rejected. See the [Drips Wave Terms & Rules](https://docs.drips.network/wave/terms-and-rules).
+- If you go 3 days without activity on an assigned issue, a maintainer may reassign it so it can be resolved within the Wave.
 
 ---
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/tu-usuario/rizo-app/discussions) or reach out in the community. We're happy to help you get started.
+Open an issue in [RizoDAO/RizoDAO](https://github.com/RizoDAO/RizoDAO/issues) or ask in the [Drips Discord](https://discord.gg/t8XBXZAEs5). We're happy to help you get started.
