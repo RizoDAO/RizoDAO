@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import CredentialsTab from "@/components/profile/CredentialsTab";
 import FollowButton from "@/components/perfil/FollowButton";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
+import { CreditCard } from "lucide-react";
 
 type UserProfile = {
   id: string;
@@ -41,6 +43,8 @@ export default function PerfilPage() {
   const [following, setFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [modalRecarga, setModalRecarga] = useState(false);
+  const [saldoUSDC, setSaldoUSDC] = useState(0);
 
   // States for profile editing
   const [isEditing, setIsEditing] = useState(false);
@@ -176,6 +180,26 @@ export default function PerfilPage() {
     cargar();
   }, [isOwnProfile, userEmail, viewedUserId]);
 
+  // Fetch USDC balance for own profile
+  useEffect(() => {
+    if (!isOwnProfile || !userEmail) return;
+    fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`)
+      .then((r) => r.json())
+      .then((data) => { if (typeof data.usdc === "number") setSaldoUSDC(data.usdc); })
+      .catch(() => {});
+  }, [isOwnProfile, userEmail]);
+
+  const refrescarSaldo = async () => {
+    if (!userEmail) return;
+    try {
+      const r = await fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`);
+      const data = await r.json();
+      if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+    } catch {
+      // ignore
+    }
+  };
+
   if (isOwnProfile && !userEmail) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-20 text-center">
@@ -282,7 +306,7 @@ export default function PerfilPage() {
 
         {/* Tokens */}
         {isOwnProfile && (
-          <div className="bg-white rounded-2xl border border-[#D7CCC8] px-6 py-4 flex flex-col items-center min-w-32">
+          <div className="bg-white rounded-2xl border border-[#D7CCC8] px-6 py-4 flex flex-col items-center min-w-32 gap-1">
             <p className="text-xs text-[#A1887F] mb-1">Mis tokens</p>
             <span className="text-3xl font-bold text-[#8D6E63]"
               style={{ fontFamily: "var(--font-playfair)" }}>
@@ -293,6 +317,21 @@ export default function PerfilPage() {
               className="mt-2 text-xs text-[#8D6E63] hover:underline">
               Ver recompensas
             </Link>
+
+            {/* USDC balance */}
+            <div className="mt-3 pt-3 border-t border-[#EFEBE9] w-full text-center">
+              <p className="text-xs text-[#A1887F] mb-1">Saldo USDC</p>
+              <span className="text-lg font-bold text-[#3E2723]">
+                {saldoUSDC.toFixed(2)}
+              </span>
+              <button
+                onClick={() => setModalRecarga(true)}
+                className="mt-2 w-full flex items-center justify-center gap-1.5 bg-[#8D6E63] text-white px-3 py-2 rounded-full text-xs font-semibold hover:bg-[#6D4C41] transition-colors"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                Recargar saldo
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -488,6 +527,15 @@ export default function PerfilPage() {
         </div>
       )}
 
+      {/* Modal Recargar Saldo (SEP-24) */}
+      {isOwnProfile && userEmail && (
+        <RecargarSaldoModal
+          isOpen={modalRecarga}
+          onClose={() => setModalRecarga(false)}
+          userEmail={userEmail}
+          onSuccess={refrescarSaldo}
+        />
+      )}
     </div>
   );
 }

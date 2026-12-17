@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useAccesly } from "accesly";
-import { ArrowLeft, ShoppingBag, AlertCircle, CreditCard, X, Wallet } from "lucide-react";
+import { ArrowLeft, ShoppingBag, AlertCircle, CreditCard, Wallet } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
 
 const MXN_PER_USDC = 19;
 
@@ -21,12 +22,9 @@ export default function CheckoutPage() {
   const totalTokens = items.reduce((sum, item) => sum + item.tokens * item.quantity, 0);
   const productName = items.map(item => `${item.nombre} x${item.quantity}`).join(", ");
   const [saldoUSDC, setSaldoUSDC] = useState(0);
-  const [saldoSimulado, setSaldoSimulado] = useState(0);
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState<string | null>(null);
   const [modalRecarga, setModalRecarga] = useState(false);
-  const [montoRecarga, setMontoRecarga] = useState(200);
-  const [recargado, setRecargado] = useState(false);
   const [descuento, setDescuento] = useState(0); // loyalty tier: 0, 10 o 15
   const [codigoInput, setCodigoInput] = useState("");
   const [codigoAplicado, setCodigoAplicado] = useState<{ code: string; discount: number; description: string } | null>(null);
@@ -43,7 +41,7 @@ export default function CheckoutPage() {
     : descuento > 0 ? "Descuento lealtad RIZO" : "";
 
   // Saldo total en MXN
-  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + saldoSimulado;
+  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC);
   const precioConDescuento = items.length
     ? Math.round(subtotal * (1 - descuentoEfectivo / 100))
     : 0;
@@ -72,13 +70,15 @@ export default function CheckoutPage() {
       .catch(() => {});
   }, [userEmail]);
 
-  const handleSimularRecarga = () => {
-    setSaldoSimulado((prev) => prev + montoRecarga);
-    setRecargado(true);
-    setTimeout(() => {
-      setModalRecarga(false);
-      setRecargado(false);
-    }, 1500);
+  const refrescarSaldo = async () => {
+    if (!userEmail) return;
+    try {
+      const r = await fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`);
+      const data = await r.json();
+      if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+    } catch {
+      // ignore
+    }
   };
 
   const handleAplicarCodigo = async () => {
@@ -418,87 +418,13 @@ export default function CheckoutPage() {
         </p>
       </div>
 
-      {/* Modal Recargar Saldo */}
-      {modalRecarga && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5">
-
-            <div className="flex items-center justify-between">
-              <h3
-                className="text-lg font-semibold text-[#3E2723]"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                Recargar saldo
-              </h3>
-              <button
-                onClick={() => setModalRecarga(false)}
-                className="w-8 h-8 rounded-full bg-[#FAF8F5] flex items-center justify-center hover:bg-[#EFEBE9] transition-colors"
-              >
-                <X className="w-4 h-4 text-[#6D4C41]" />
-              </button>
-            </div>
-
-            {/* Montos predefinidos */}
-            <div>
-              <p className="text-xs text-[#A1887F] mb-3">Selecciona el monto a recargar:</p>
-              <div className="grid grid-cols-4 gap-2">
-                {[100, 200, 500, 1000].map((monto) => (
-                  <button
-                    key={monto}
-                    onClick={() => setMontoRecarga(monto)}
-                    className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition-all ${
-                      montoRecarga === monto
-                        ? "border-[#8D6E63] bg-[#EFEBE9] text-[#3E2723]"
-                        : "border-[#D7CCC8] text-[#6D4C41] hover:border-[#8D6E63]"
-                    }`}
-                  >
-                    ${monto}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Métodos de pago */}
-            <div className="space-y-2">
-              <p className="text-xs text-[#A1887F] mb-2">Metodo de pago:</p>
-
-              {[
-                { icono: "💳", nombre: "Tarjeta Visa / Mastercard" },
-                { icono: "🏪", nombre: "OXXO Pay" },
-                { icono: "🏦", nombre: "Transferencia SPEI" },
-              ].map((metodo) => (
-                <div
-                  key={metodo.nombre}
-                  className="flex items-center justify-between p-3 rounded-xl border border-[#D7CCC8] bg-[#FAF8F5]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-lg">{metodo.icono}</span>
-                    <span className="text-sm text-[#6D4C41]">{metodo.nombre}</span>
-                  </div>
-                  <span className="text-xs font-medium text-[#A1887F] bg-[#EFEBE9] px-2 py-0.5 rounded-full">
-                    Proximamente
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Simular recarga */}
-            <button
-              onClick={handleSimularRecarga}
-              disabled={recargado}
-              className="w-full py-3.5 rounded-2xl text-sm font-semibold transition-all bg-[#8D6E63] text-white hover:bg-[#6D4C41] disabled:opacity-70"
-            >
-              {recargado
-                ? `✓ Saldo agregado: +$${montoRecarga} MXN`
-                : `Simular recarga de $${montoRecarga} MXN`}
-            </button>
-
-            <p className="text-xs text-center text-[#A1887F]">
-              Tu saldo estara disponible en segundos
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Modal Recargar Saldo (SEP-24) */}
+      <RecargarSaldoModal
+        isOpen={modalRecarga}
+        onClose={() => setModalRecarga(false)}
+        userEmail={userEmail || ""}
+        onSuccess={refrescarSaldo}
+      />
     </div>
   );
 }
