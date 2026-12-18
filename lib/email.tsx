@@ -31,10 +31,7 @@ function getAppUrl(): string {
   return process.env.NEXTAUTH_URL || "http://localhost:3000";
 }
 
-function getExplorerUrl(txHash: string): string {
-  const network = process.env.STELLAR_NETWORK === "mainnet" ? "public" : "testnet";
-  return `https://stellar.expert/explorer/${network}/tx/${txHash}`;
-}
+import { getTxExplorerUrl } from "./stellarConfig";
 
 type SendResult = { success: boolean; error?: string };
 
@@ -79,7 +76,7 @@ export async function sendPurchaseConfirmationEmail(params: {
           tokensGanados={params.tokensGanados}
           stellarTxHash={params.stellarTxHash}
           purchaseId={params.purchaseId}
-          explorerUrl={getExplorerUrl(params.stellarTxHash)}
+          explorerUrl={getTxExplorerUrl(params.stellarTxHash)}
         />
       ),
     });
