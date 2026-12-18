@@ -111,7 +111,7 @@ export default function AgendaPage() {
   const cancelAppointment = (id: string) => updateStatus(id, "cancelled");
 
   if (status === "loading" || (status === "authenticated" && loading && !appointments.length && !error)) {
-    return <div className="max-w-6xl mx-auto px-6 py-20"><div className="w-8 h-8 border-2 border-[#8D6E63] border-t-transparent rounded-full animate-spin mx-auto" /></div>;
+    return <div role="status" className="max-w-6xl mx-auto px-6 py-20"><div aria-hidden="true" className="w-8 h-8 border-2 border-[#8D6E63] border-t-transparent rounded-full animate-spin mx-auto" /><span className="sr-only">Cargando tu agenda…</span></div>;
   }
 
   if (status !== "authenticated") {
@@ -147,18 +147,18 @@ export default function AgendaPage() {
             {professional ? "Gestiona las solicitudes y citas confirmadas de tus clientes." : "Consulta el estado de las citas que agendaste con estilistas."}
           </p>
         </div>
-        <div className="flex gap-2 text-xs">
+        <div className="flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-[#FFF3CD] text-[#8A5A00] px-3 py-1.5 font-medium">{pending.length} pendientes</span>
           <span className="rounded-full bg-[#E1F5EE] text-[#0F6E56] px-3 py-1.5 font-medium">{confirmed.length} confirmadas</span>
         </div>
       </div>
 
-      {confirmation && <div role="status" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-[#B7E4C7] bg-[#E1F5EE] px-4 py-3 text-sm text-[#0F6E56]"><span className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5" />{confirmation}</span><button onClick={() => setConfirmation("")} aria-label="Cerrar confirmación" className="font-bold">×</button></div>}
+      {confirmation && <div role="status" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-[#B7E4C7] bg-[#E1F5EE] px-4 py-3 text-sm text-[#0F6E56]"><span className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5" />{confirmation}</span><button onClick={() => setConfirmation("")} aria-label="Cerrar confirmación" className="shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded-full font-bold text-lg hover:bg-[#CDEFE2]"><span aria-hidden="true">×</span></button></div>}
       {error && <div role="alert" className="mb-6 rounded-2xl bg-[#FEE4E2] px-4 py-3 text-sm text-[#B42318]">{error}</div>}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-        <section className="bg-[#FFFDF8] rounded-3xl border border-[#E6D6B2] p-4 sm:p-5">
-          <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-[#3E2723]">Por confirmar</h2><span className="text-xs font-medium text-[#8A5A00] bg-[#FFF3CD] rounded-full px-2.5 py-1">{pending.length}</span></div>
+        <section aria-labelledby="agenda-pendientes" className="bg-[#FFFDF8] rounded-3xl border border-[#E6D6B2] p-4 sm:p-5">
+          <div className="flex items-center justify-between mb-4"><h2 id="agenda-pendientes" className="font-semibold text-[#3E2723]">Por confirmar</h2><span aria-hidden="true" className="text-xs font-medium text-[#8A5A00] bg-[#FFF3CD] rounded-full px-2.5 py-1">{pending.length}</span></div>
           <div className="space-y-3">
             {pending.length ? pending.map((appointment) => (
               <AppointmentCard
@@ -171,8 +171,8 @@ export default function AgendaPage() {
             )) : <EmptyAgenda text={professional ? "No tienes solicitudes pendientes." : "No tienes reservas pendientes."} />}
           </div>
         </section>
-        <section className="bg-[#FBFFFC] rounded-3xl border border-[#B7E4C7] p-4 sm:p-5">
-          <div className="flex items-center justify-between mb-4"><h2 className="font-semibold text-[#3E2723]">Próximas citas</h2><span className="text-xs font-medium text-[#0F6E56] bg-[#E1F5EE] rounded-full px-2.5 py-1">{confirmed.length}</span></div>
+        <section aria-labelledby="agenda-proximas" className="bg-[#FBFFFC] rounded-3xl border border-[#B7E4C7] p-4 sm:p-5">
+          <div className="flex items-center justify-between mb-4"><h2 id="agenda-proximas" className="font-semibold text-[#3E2723]">Próximas citas</h2><span aria-hidden="true" className="text-xs font-medium text-[#0F6E56] bg-[#E1F5EE] rounded-full px-2.5 py-1">{confirmed.length}</span></div>
           <div className="space-y-3">
             {confirmed.length ? confirmed.map((appointment) => (
               <AppointmentCard key={appointment.id} appointment={appointment} onCancel={cancelAppointment} busy={busyId === appointment.id} />
@@ -195,5 +195,5 @@ export default function AgendaPage() {
 }
 
 function EmptyAgenda({ text }: { text: string }) {
-  return <div className="rounded-2xl border border-dashed border-[#D7CCC8] bg-white/70 py-10 px-4 text-center text-sm text-[#A1887F]">{text}</div>;
+  return <div className="rounded-2xl border border-dashed border-[#D7CCC8] bg-white/70 py-10 px-4 text-center text-sm text-[#7D645C]">{text}</div>;
 }
