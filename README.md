@@ -119,6 +119,7 @@ cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 | `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
 | `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar Testnet keypair |
 | `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
+| `NEXT_PUBLIC_DEMO_MODE` | ➖ | Enables checkout's simulated balance top-up only when set to `true` (defaults to `false`) |
 | `STELLAR_NETWORK` / `STELLAR_HORIZON_URL` | ➖ | Network and Horizon endpoint (defaults to Testnet) |
 | `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token |
 | `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
