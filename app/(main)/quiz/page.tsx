@@ -26,27 +26,32 @@ export default function QuizPage() {
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center px-4 py-12">
       <div className="w-full max-w-2xl">
         <div className="mb-8 text-center">
-          <span className="text-3xl mb-3 block">🌀</span>
+          <span aria-hidden="true" className="text-3xl mb-3 block">🌀</span>
           <h1
             className="text-2xl md:text-3xl font-bold text-[#3E2723] mb-2"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
             ¿Cuál es tu tipo de rizo?
           </h1>
-          <p className="text-[#A1887F] text-sm">
+          <p id="quiz-instrucciones" className="text-[#7D645C] text-sm">
             Selecciona tu tipo de cabello y te recomendaremos la rutina perfecta
           </p>
         </div>
 
         <div className="w-full rounded-2xl overflow-hidden mb-6 border border-[#D7CCC8]">
-          <img src="/TipoRizo.jpeg" alt="Tipos de rizo" className="w-full object-cover" />
+          <img
+            src="/TipoRizo.jpeg"
+            alt="Tabla ilustrada de tipos de rizo: columnas 2, 3 y 4, filas A, B y C, de ondulado suave (2A) a afro compacto (4C)"
+            className="w-full object-cover"
+          />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
+        <div role="group" aria-labelledby="quiz-instrucciones" className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
           {HAIR_TYPES.map((tipo) => (
             <button
               key={tipo.id}
               onClick={() => setSelected(tipo.id)}
+              aria-pressed={selected === tipo.id}
               className="flex flex-col items-start p-4 rounded-2xl border-2 text-left transition-all"
               style={{
                 borderColor: selected === tipo.id ? "#8D6E63" : "#D7CCC8",
@@ -54,15 +59,19 @@ export default function QuizPage() {
               }}
             >
               <span
-                className="text-lg font-bold text-[#8D6E63] mb-1"
-                style={{ fontFamily: "var(--font-playfair)" }}
+                className="text-lg font-bold mb-1"
+                style={{
+                  fontFamily: "var(--font-playfair)",
+                  // #8D6E63 is only 3.9:1 on the selected #EFEBE9 background
+                  color: selected === tipo.id ? "#6D4C41" : "#8D6E63",
+                }}
               >
                 {tipo.label}
               </span>
               <p className="text-xs font-semibold text-[#3E2723]">{tipo.titulo}</p>
-              <p className="text-xs text-[#A1887F] mt-0.5">{tipo.desc}</p>
+              <p className="text-xs text-[#7D645C] mt-0.5">{tipo.desc}</p>
               {selected === tipo.id && (
-                <span className="mt-2 text-xs font-medium text-[#8D6E63]">✓ Seleccionado</span>
+                <span aria-hidden="true" className="mt-2 text-xs font-medium text-[#6D4C41]">✓ Seleccionado</span>
               )}
             </button>
           ))}
@@ -73,7 +82,7 @@ export default function QuizPage() {
           disabled={!selected}
           className="w-full bg-[#8D6E63] text-white py-4 rounded-2xl text-base font-semibold hover:bg-[#6D4C41] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Ver mi rutina personalizada →
+          Ver mi rutina personalizada <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>

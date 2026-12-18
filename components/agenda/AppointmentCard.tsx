@@ -18,7 +18,7 @@ export type AgendaAppointment = {
 const statusStyles: Record<AppointmentStatus, { label: string; badge: string }> = {
   pending: { label: "Pendiente", badge: "bg-[#FFF3CD] text-[#8A5A00]" },
   confirmed: { label: "Confirmada", badge: "bg-[#E1F5EE] text-[#0F6E56]" },
-  cancelled: { label: "Cancelada", badge: "bg-[#EFEBE9] text-[#6D6D6D]" },
+  cancelled: { label: "Cancelada", badge: "bg-[#EFEBE9] text-[#5F5F5F]" },
 };
 
 type AppointmentCardProps = {
@@ -34,7 +34,7 @@ export default function AppointmentCard({ appointment, onConfirm, onCancel, busy
   return (
     <article className="bg-white rounded-2xl border border-[#D7CCC8] p-4 sm:p-5">
       <div className="flex gap-3">
-        <div className="w-10 h-10 shrink-0 rounded-full bg-[#EFEBE9] text-[#8D6E63] flex items-center justify-center font-bold text-sm">
+        <div aria-hidden="true" className="w-10 h-10 shrink-0 rounded-full bg-[#EFEBE9] text-[#6D4C41] flex items-center justify-center font-bold text-sm">
           {appointment.clientInitials}
         </div>
         <div className="min-w-0 flex-1">
@@ -51,18 +51,18 @@ export default function AppointmentCard({ appointment, onConfirm, onCancel, busy
           {appointment.status !== "cancelled" && (onConfirm || onCancel) && (
             <div className="mt-4 flex flex-wrap gap-2">
               {appointment.status === "pending" && onConfirm && (
-                <button disabled={busy} onClick={() => onConfirm(appointment.id)} className="inline-flex items-center gap-1.5 bg-[#0F6E56] text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-[#0B5A46] transition-colors disabled:opacity-60">
+                <button disabled={busy} onClick={() => onConfirm(appointment.id)} aria-label={`Confirmar cita con ${appointment.clientName}`} className="inline-flex items-center gap-1.5 bg-[#0F6E56] text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-[#0B5A46] transition-colors disabled:opacity-60">
                   <Check className="w-4 h-4" />Confirmar cita
                 </button>
               )}
               {onCancel && (
-                <button disabled={busy} onClick={() => onCancel(appointment.id)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium text-[#6D4C41] border border-[#D7CCC8] hover:bg-[#EFEBE9] transition-colors disabled:opacity-60">
+                <button disabled={busy} onClick={() => onCancel(appointment.id)} aria-label={`Cancelar cita con ${appointment.clientName}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium text-[#6D4C41] border border-[#D7CCC8] hover:bg-[#EFEBE9] transition-colors disabled:opacity-60">
                   <X className="w-4 h-4" />Cancelar
                 </button>
               )}
             </div>
           )}
-          {appointment.status === "cancelled" && <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[#6D6D6D]"><UserRound className="w-4 h-4" />Esta cita ya no está activa.</p>}
+          {appointment.status === "cancelled" && <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-[#5F5F5F]"><UserRound className="w-4 h-4" />Esta cita ya no está activa.</p>}
         </div>
       </div>
     </article>

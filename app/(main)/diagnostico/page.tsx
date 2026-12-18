@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useAccesly } from "accesly";
 import QuizStep, { QuizStepData } from "@/components/diagnostico/QuizStep";
@@ -122,6 +122,13 @@ export default function DiagnosticoPage() {
   const [products, setProducts] = useState<ProductResult[]>([]);
   const [profile, setProfile] = useState<CurlProfile | null>(null);
 
+  const resultsHeadingRef = useRef<HTMLParagraphElement>(null);
+
+  // Results replace the last quiz step: bring them into view and announce them.
+  useEffect(() => {
+    if (phase === "results") resultsHeadingRef.current?.focus();
+  }, [phase]);
+
   const stepKeys = ["hairType", "porosity", "thickness", "length"] as const;
   const currentKey = stepKeys[currentStep];
 
@@ -207,11 +214,13 @@ export default function DiagnosticoPage() {
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
       <div className="max-w-3xl mx-auto px-4 md:px-6 py-8">
+        {phase !== "intro" && <h1 className="sr-only">Diagnóstico de Rizo</h1>}
 
         {/* ── Intro ── */}
         {phase === "intro" && (
           <div className="flex flex-col items-center text-center py-12 gap-6">
             <div
+              aria-hidden="true"
               className="w-24 h-24 rounded-3xl flex items-center justify-center text-5xl"
               style={{ background: "linear-gradient(135deg, #EFEBE9, #D7CCC8)" }}
             >
@@ -231,31 +240,31 @@ export default function DiagnosticoPage() {
             </div>
 
             {/* What you'll learn */}
-            <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
+            <ul aria-label="Lo que descubrirás" className="grid grid-cols-2 gap-3 w-full max-w-sm">
               {[
                 { emoji: "🌀", text: "Tu patrón de rizo" },
                 { emoji: "💧", text: "Tu porosidad" },
                 { emoji: "🧴", text: "Productos ideales" },
                 { emoji: "💡", text: "Rutina personalizada" },
               ].map((item) => (
-                <div
+                <li
                   key={item.text}
                   className="bg-white rounded-2xl border border-[#D7CCC8] p-4 flex items-center gap-3"
                 >
-                  <span className="text-xl">{item.emoji}</span>
+                  <span aria-hidden="true" className="text-xl">{item.emoji}</span>
                   <span className="text-xs font-medium text-[#4E342E]">{item.text}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
 
             <div className="flex flex-col items-center gap-2">
               <button
                 onClick={() => setPhase("quiz")}
                 className="bg-[#8D6E63] text-white px-8 py-3.5 rounded-full text-sm font-semibold hover:bg-[#6D4C41] transition-colors shadow-sm"
               >
-                Comenzar diagnóstico →
+                Comenzar diagnóstico <span aria-hidden="true">→</span>
               </button>
-              <p className="text-xs text-[#A1887F]">Solo 4 preguntas · menos de 2 minutos</p>
+              <p className="text-xs text-[#7D645C]">Solo 4 preguntas · menos de 2 minutos</p>
             </div>
           </div>
         )}
@@ -275,8 +284,8 @@ export default function DiagnosticoPage() {
 
         {/* ── Loading ── */}
         {phase === "loading" && (
-          <div className="flex flex-col items-center justify-center py-32 gap-6">
-            <div className="relative">
+          <div role="status" className="flex flex-col items-center justify-center py-32 gap-6">
+            <div aria-hidden="true" className="relative">
               <div className="w-16 h-16 border-4 border-[#EFEBE9] border-t-[#8D6E63] rounded-full animate-spin" />
               <span className="absolute inset-0 flex items-center justify-center text-2xl">
                 🌀
@@ -289,7 +298,7 @@ export default function DiagnosticoPage() {
               >
                 Analizando tu perfil...
               </p>
-              <p className="text-sm text-[#A1887F]">
+              <p className="text-sm text-[#7D645C]">
                 Buscando los mejores productos para ti
               </p>
             </div>
@@ -300,11 +309,13 @@ export default function DiagnosticoPage() {
         {phase === "results" && profile && (
           <>
             {/* Success banner */}
-            <div className="bg-gradient-to-r from-[#8D6E63] to-[#BCAAA4] text-white px-6 py-5 rounded-2xl mb-6 flex items-center gap-4">
-              <span className="text-3xl">✨</span>
+            <div className="bg-gradient-to-r from-[#6D4C41] to-[#8D6E63] text-white px-6 py-5 rounded-2xl mb-6 flex items-center gap-4">
+              <span aria-hidden="true" className="text-3xl">✨</span>
               <div>
                 <p
-                  className="text-base font-semibold"
+                  ref={resultsHeadingRef}
+                  tabIndex={-1}
+                  className="text-base font-semibold outline-none scroll-mt-24"
                   style={{ fontFamily: "var(--font-playfair)" }}
                 >
                   ¡Tu diagnóstico está listo!

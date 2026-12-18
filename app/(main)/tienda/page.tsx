@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useAccesly } from "accesly";
 import { Search, TrendingUp, Sparkles } from "lucide-react";
@@ -48,20 +48,19 @@ function dbToUI(p: ProductoDB): ProductoCheckout & { tendencia: boolean; votes: 
 
 function TarjetaProducto({
   producto,
-  onClick,
 }: {
   producto: ProductoCheckout & { rating?: number; votes?: number };
-  onClick: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
-      className="bg-white rounded-2xl overflow-hidden border border-[#D7CCC8] shadow-sm hover:shadow-md transition-all cursor-pointer group"
+    <Link
+      href={`/tienda/${producto.id}`}
+      className="block bg-white rounded-2xl overflow-hidden border border-[#D7CCC8] shadow-sm hover:shadow-md transition-all cursor-pointer group"
     >
       <div className="aspect-square bg-[#EFEBE9] overflow-hidden">
+        {/* The product name is already the card's text, so the photo is decorative here. */}
         <img
           src={producto.imagen}
-          alt={producto.nombre}
+          alt=""
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           onError={(e) => {
             (e.target as HTMLImageElement).src =
@@ -71,13 +70,13 @@ function TarjetaProducto({
       </div>
       <div className="p-4 space-y-2">
         <div>
-          <p className="text-xs text-[#A1887F]">{producto.marca}</p>
-          <h4
+          <p className="text-xs text-[#7D645C]">{producto.marca}</p>
+          <h3
             className="text-sm font-semibold text-[#3E2723] leading-snug line-clamp-2 mt-0.5"
             style={{ fontFamily: "var(--font-playfair)" }}
           >
             {producto.nombre}
-          </h4>
+          </h3>
         </div>
         <p className="text-lg font-bold text-[#8D6E63]">
           ${producto.precioMXN.toLocaleString("es-MX")} MXN
@@ -88,19 +87,22 @@ function TarjetaProducto({
 
         {producto.rating !== undefined && (
           <div className="flex items-center gap-1">
+            <span className="sr-only">
+              Calificación {Math.round(producto.rating ?? 0)} de 5, {producto.votes ?? 0} votos
+            </span>
             {[1,2,3,4,5].map((star) => (
-              <span key={star} className="text-[10px]"
+              <span key={star} aria-hidden="true" className="text-xs"
                 style={{ color: star <= Math.round(producto.rating ?? 0) ? "#C89B4F" : "#D7CCC8" }}>
                 ★
               </span>
             ))}
-            <span className="text-[10px] text-[#A1887F] ml-0.5">
+            <span aria-hidden="true" className="text-xs text-[#7D645C] ml-0.5">
               ({producto.votes ?? 0})
             </span>
           </div>
         )}
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -109,7 +111,6 @@ export default function TiendaPage() {
   const [productos, setProductos] = useState<(ProductoCheckout & { tendencia: boolean; votes: number; rating: number })[]>([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
   const [puntos, setPuntos] = useState<number | null>(null);
-  const router = useRouter();
   const { data: session } = useSession();
   const { wallet } = useAccesly();
 
@@ -141,11 +142,6 @@ export default function TiendaPage() {
   );
   const tendencias = productos.filter((p) => p.tendencia);
 
-  const handleProductoClick = (producto: ProductoCheckout) => {
-
-    router.push(`/tienda/${producto.id}`);
-  };
-
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
@@ -158,17 +154,19 @@ export default function TiendaPage() {
           >
             Tienda
           </h1>
-          <p className="text-[#A1887F] mb-5">
+          <p className="text-[#7D645C] mb-5">
             Productos de Rizos Mexicanos recomendados por la comunidad
           </p>
           <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A1887F]" />
+            <label htmlFor="buscar-productos" className="sr-only">Buscar productos</label>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7D645C]" />
             <input
-              type="text"
+              id="buscar-productos"
+              type="search"
               placeholder="Buscar productos..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D7CCC8] bg-white text-sm text-[#3E2723] placeholder:text-[#BCAAA4] focus:outline-none focus:ring-2 focus:ring-[#8D6E63]/20 focus:border-[#8D6E63] transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D7CCC8] bg-white text-sm text-[#3E2723] placeholder:text-[#8D6E63] focus:outline-none focus:ring-2 focus:ring-[#8D6E63] focus:border-[#8D6E63] transition-colors"
             />
           </div>
         </div>
@@ -179,15 +177,15 @@ export default function TiendaPage() {
           <div className="lg:col-span-9 space-y-6">
 
             {/* Banner */}
-            <div className="bg-gradient-to-r from-[#8D6E63] to-[#BCAAA4] text-white px-6 py-6 rounded-2xl">
+            <div className="bg-gradient-to-r from-[#6D4C41] to-[#8D6E63] text-white px-6 py-6 rounded-2xl">
               <div className="flex items-center gap-3 mb-2">
                 <Sparkles className="w-6 h-6" />
-                <h3
+                <h2
                   className="text-lg font-semibold"
                   style={{ fontFamily: "var(--font-playfair)" }}
                 >
                   Compra y gana puntos RIZO
-                </h3>
+                </h2>
               </div>
               <p className="text-sm opacity-90">
                 Cada compra te da puntos que puedes canjear por descuentos.
@@ -197,7 +195,7 @@ export default function TiendaPage() {
 
             {/* Skeleton de carga */}
             {loadingProductos && (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4" role="status" aria-label="Cargando productos">
                 {[1, 2, 3].map((n) => (
                   <div key={n} className="bg-white rounded-2xl border border-[#D7CCC8] animate-pulse">
                     <div className="aspect-square bg-[#EFEBE9]" />
@@ -218,20 +216,20 @@ export default function TiendaPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-4">
                       <TrendingUp className="w-5 h-5 text-[#8D6E63]" />
-                      <h3
+                      <h2
                         className="text-lg font-semibold text-[#3E2723]"
                         style={{ fontFamily: "var(--font-playfair)" }}
                       >
                         Tendencias de la comunidad
-                      </h3>
+                      </h2>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       {tendencias.map((p) => (
                         <div key={p.id} className="relative">
                           <span className="absolute top-3 left-3 z-10 bg-[#8D6E63] text-white text-xs font-medium px-2 py-0.5 rounded-full">
-                            Tendencia 🔥
+                            Tendencia <span aria-hidden="true">🔥</span>
                           </span>
-                          <TarjetaProducto producto={p} onClick={() => handleProductoClick(p)} />
+                          <TarjetaProducto producto={p} />
                         </div>
                       ))}
                     </div>
@@ -241,13 +239,13 @@ export default function TiendaPage() {
                 {/* Todos los productos */}
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h3
+                    <h2
                       className="text-lg font-semibold text-[#3E2723]"
                       style={{ fontFamily: "var(--font-playfair)" }}
                     >
                       {busqueda ? "Resultados de busqueda" : "Todos los productos"}
-                    </h3>
-                    <p className="text-sm text-[#A1887F]">
+                    </h2>
+                    <p className="text-sm text-[#7D645C]" aria-live="polite">
                       {filtrados.length} {filtrados.length === 1 ? "producto" : "productos"}
                     </p>
                   </div>
@@ -255,14 +253,14 @@ export default function TiendaPage() {
                   {filtrados.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       {filtrados.map((p) => (
-                        <TarjetaProducto key={p.id} producto={p} onClick={() => handleProductoClick(p)} />
+                        <TarjetaProducto key={p.id} producto={p} />
                       ))}
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center py-20 text-center">
-                      <span className="text-4xl mb-3">🔍</span>
+                      <span aria-hidden="true" className="text-4xl mb-3">🔍</span>
                       <p className="text-sm font-semibold text-[#3E2723]">Sin resultados</p>
-                      <p className="text-xs text-[#A1887F] mt-1">Intenta con otro termino</p>
+                      <p className="text-xs text-[#7D645C] mt-1">Intenta con otro termino</p>
                     </div>
                   )}
                 </div>
@@ -271,32 +269,32 @@ export default function TiendaPage() {
           </div>
 
           {/* Sidebar */}
-          <div className="hidden lg:block lg:col-span-3 space-y-4">
+          <aside aria-label="Resumen de puntos" className="hidden lg:block lg:col-span-3 space-y-4">
 
             {/* Marca destacada */}
             <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5">
-              <h3
+              <h2
                 className="text-base font-semibold text-[#3E2723] mb-4"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
                 Marca destacada
-              </h3>
+              </h2>
               <div className="flex flex-col gap-2">
                 <div className="w-full px-4 py-3 bg-[#FAF8F5] rounded-xl">
                   <p className="text-sm font-medium text-[#3E2723]">Rizos Mexicanos</p>
-                  <p className="text-xs text-[#A1887F] mt-0.5">{productos.length} productos disponibles</p>
+                  <p className="text-xs text-[#7D645C] mt-0.5">{productos.length} productos disponibles</p>
                 </div>
               </div>
             </div>
 
             {/* Tip */}
             <div className="bg-gradient-to-br from-[#EFEBE9] to-[#D7CCC8] rounded-2xl p-5 border border-[#BCAAA4]">
-              <h4
+              <h2
                 className="text-sm font-semibold text-[#3E2723] mb-2"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
-                💡 ¿Sabías que?
-              </h4>
+                <span aria-hidden="true">💡 </span>¿Sabías que?
+              </h2>
               <p className="text-xs text-[#6D4C41] leading-relaxed">
                 Cada compra apoya a una marca mexicana. Ganas puntos para descuentos futuros.
               </p>
@@ -304,7 +302,7 @@ export default function TiendaPage() {
 
             {/* Balance de puntos */}
             <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5">
-              <p className="text-xs text-[#A1887F] mb-1">Mis puntos RIZO</p>
+              <p className="text-xs text-[#7D645C] mb-1">Mis puntos RIZO</p>
               <div className="flex items-end gap-1.5">
                 <span
                   className="text-3xl font-bold text-[#8D6E63]"
@@ -312,7 +310,7 @@ export default function TiendaPage() {
                 >
                   {puntos !== null ? puntos : "—"}
                 </span>
-                <span className="text-xs text-[#A1887F] mb-1">puntos</span>
+                <span className="text-xs text-[#7D645C] mb-1">puntos</span>
               </div>
               <div className="mt-3 h-1.5 rounded-full bg-[#EFEBE9] overflow-hidden">
                 <div
@@ -320,7 +318,7 @@ export default function TiendaPage() {
                   style={{ width: `${puntos !== null ? Math.min((puntos / NEXT_MILESTONE) * 100, 100) : 0}%` }}
                 />
               </div>
-              <p className="text-xs text-[#A1887F] mt-1.5">
+              <p className="text-xs text-[#7D645C] mt-1.5">
                 {puntos !== null
                   ? puntos >= NEXT_MILESTONE
                     ? "¡Listo para canjear un descuento!"
@@ -328,7 +326,7 @@ export default function TiendaPage() {
                   : "Inicia sesion para ver tus puntos"}
               </p>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </div>

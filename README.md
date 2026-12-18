@@ -44,7 +44,7 @@ The platform brings together three core pillars:
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), TypeScript, React 19, Tailwind CSS |
-| Backend & API | Next.js API Routes, Zod Validation, In-memory Rate Limiting |
+| Backend & API | Next.js API Routes, Zod Validation, Redis-backed Rate Limiting (Upstash, in-memory fallback) |
 | Database & ORM | PostgreSQL ([Neon](https://neon.tech) in production, Docker Compose local), Prisma ORM |
 | Blockchain & Contracts | Stellar Horizon SDK + Soroban Smart Contracts (`rizo-sbt`, `rizo-loyalty` in Rust) |
 | Payments & Tokens | USDC on Stellar Testnet + Custom Soulbound Tokens (SBT) |
@@ -88,6 +88,16 @@ The platform brings together three core pillars:
    docker compose up -d
    ```
 
+   This also starts a local Redis instance on port 6379 (see `docker-compose.yml`).
+   The app works without Redis — rate-limit counters fall back to in-process memory,
+   which is fine for development. To use it locally, set the env vars in `.env.local`:
+   ```
+   UPSTASH_REDIS_REST_URL=http://localhost:6379   # or your Upstash endpoint
+   UPSTASH_REDIS_REST_TOKEN=<token>
+   ```
+   On Vercel, set these to your [Upstash](https://console.upstash.com) Redis REST
+   credentials to enforce limits across all serverless instances.
+
 5. **Run migrations and seed the catalog:**
    ```bash
    npx prisma migrate dev
@@ -119,6 +129,8 @@ cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 | `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
 | `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar keypair (testnet or mainnet, matching `STELLAR_NETWORK`) |
 | `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
+| `UPSTASH_REDIS_REST_URL` | ➖ | Upstash Redis REST endpoint — enables shared rate limiting across serverless instances |
+| `UPSTASH_REDIS_REST_TOKEN` | ➖ | Upstash Redis REST token (paired with the URL above) |
 | `STELLAR_NETWORK` | ➖ | `testnet` (default) or `mainnet`. **Switching this one variable changes every Stellar client**: Horizon URL, Soroban RPC URL, network passphrase, and USDC issuer. Friendbot funding is automatically disabled on mainnet. |
 | `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token (default: `RIZO`) |
 | `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
