@@ -7,6 +7,7 @@ import { ArrowLeft, ShoppingBag, AlertCircle, CreditCard, X, Wallet } from "luci
 import { useCartStore } from "@/store/cartStore";
 
 const MXN_PER_USDC = 19;
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function CheckoutPage() {
   const totalTokens = items.reduce((sum, item) => sum + item.tokens * item.quantity, 0);
   const productName = items.map(item => `${item.nombre} x${item.quantity}`).join(", ");
   const [saldoUSDC, setSaldoUSDC] = useState(0);
+  const [stellarAddress, setStellarAddress] = useState<string | null>(null);
   const [saldoSimulado, setSaldoSimulado] = useState(0);
   const [pagando, setPagando] = useState(false);
   const [errorPago, setErrorPago] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export default function CheckoutPage() {
     : descuento > 0 ? "Descuento lealtad RIZO" : "";
 
   // Saldo total en MXN
-  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + saldoSimulado;
+  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + (DEMO_MODE ? saldoSimulado : 0);
   const precioConDescuento = items.length
     ? Math.round(subtotal * (1 - descuentoEfectivo / 100))
     : 0;
@@ -59,7 +61,10 @@ export default function CheckoutPage() {
     if (!userEmail) return;
     fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`)
       .then((r) => r.json())
-      .then((data) => { if (typeof data.usdc === "number") setSaldoUSDC(data.usdc); })
+      .then((data) => {
+        if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+        if (typeof data.stellarAddress === "string") setStellarAddress(data.stellarAddress);
+      })
       .catch(() => {});
   }, [userEmail]);
 
@@ -73,6 +78,7 @@ export default function CheckoutPage() {
   }, [userEmail]);
 
   const handleSimularRecarga = () => {
+    if (!DEMO_MODE) return;
     setSaldoSimulado((prev) => prev + montoRecarga);
     setRecargado(true);
     setTimeout(() => {
@@ -304,12 +310,25 @@ export default function CheckoutPage() {
                 </div>
               </div>
               {!tienesSaldo && (
-                <button
-                  onClick={() => setModalRecarga(true)}
-                  className="text-xs font-semibold text-[#8D6E63] bg-[#EFEBE9] px-3 py-1.5 rounded-full hover:bg-[#D7CCC8] transition-colors"
-                >
-                  Recargar
-                </button>
+                DEMO_MODE ? (
+                  <button
+                    onClick={() => setModalRecarga(true)}
+                    className="text-xs font-semibold text-[#8D6E63] bg-[#EFEBE9] px-3 py-1.5 rounded-full hover:bg-[#D7CCC8] transition-colors"
+                  >
+                    Recargar
+                  </button>
+                ) : (
+                  <a
+                    href={stellarAddress
+                      ? `https://stellar.expert/explorer/testnet/account/${stellarAddress}`
+                      : "https://laboratory.stellar.org/#account-creator?network=testnet"}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-[#8D6E63] bg-[#EFEBE9] px-3 py-1.5 rounded-full hover:bg-[#D7CCC8] transition-colors"
+                  >
+                    Agregar USDC
+                  </a>
+                )
               )}
             </div>
 
@@ -319,7 +338,9 @@ export default function CheckoutPage() {
                 <div>
                   <p className="text-xs font-semibold text-amber-700">Saldo insuficiente</p>
                   <p className="text-xs text-amber-600 mt-0.5">
-                    Necesitas ${precioConDescuento} MXN. Recarga tu saldo para continuar.
+                    {DEMO_MODE
+                      ? `Necesitas ${precioConDescuento} MXN. Recarga tu saldo para continuar.`
+                      : `Tu saldo USDC real es insuficiente para los ${precioConDescuento} MXN del pedido. Agrega USDC a tu cuenta Stellar para continuar.`}
                   </p>
                 </div>
               </div>
@@ -402,13 +423,27 @@ export default function CheckoutPage() {
             </button>
 
             {!tienesSaldo && (
-              <button
-                onClick={() => setModalRecarga(true)}
-                className="w-full flex items-center justify-center gap-2 border-2 border-[#8D6E63] text-[#8D6E63] py-4 rounded-2xl text-base font-semibold hover:bg-[#EFEBE9] transition-colors"
-              >
-                <CreditCard className="w-5 h-5" />
-                Recargar saldo
-              </button>
+              DEMO_MODE ? (
+                <button
+                  onClick={() => setModalRecarga(true)}
+                  className="w-full flex items-center justify-center gap-2 border-2 border-[#8D6E63] text-[#8D6E63] py-4 rounded-2xl text-base font-semibold hover:bg-[#EFEBE9] transition-colors"
+                >
+                  <CreditCard className="w-5 h-5" />
+                  Recargar saldo
+                </button>
+              ) : (
+                <a
+                  href={stellarAddress
+                    ? `https://stellar.expert/explorer/testnet/account/${stellarAddress}`
+                    : "https://laboratory.stellar.org/#account-creator?network=testnet"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full flex items-center justify-center gap-2 border-2 border-[#8D6E63] text-[#8D6E63] py-4 rounded-2xl text-base font-semibold hover:bg-[#EFEBE9] transition-colors"
+                >
+                  <CreditCard className="w-5 h-5" />
+                  Agregar USDC en Stellar
+                </a>
+              )
             )}
           </>
         )}
@@ -419,7 +454,7 @@ export default function CheckoutPage() {
       </div>
 
       {/* Modal Recargar Saldo */}
-      {modalRecarga && (
+      {DEMO_MODE && modalRecarga && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5">
 
