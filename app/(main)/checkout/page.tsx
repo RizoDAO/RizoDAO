@@ -5,7 +5,6 @@ import { useAccesly } from "accesly";
 import { useCartStore } from "@/store/cartStore";
 import { useCheckoutAccount } from "@/hooks/useCheckoutAccount";
 import { useDiscountCode } from "@/hooks/useDiscountCode";
-import { useSimulatedTopUp } from "@/hooks/useSimulatedTopUp";
 import { useCheckoutPayment } from "@/hooks/useCheckoutPayment";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import { CheckoutHeader } from "@/components/checkout/CheckoutHeader";
@@ -15,7 +14,8 @@ import { DiscountCodeCard } from "@/components/checkout/DiscountCodeCard";
 import { PaymentMethodCard } from "@/components/checkout/PaymentMethodCard";
 import { TotalBreakdown } from "@/components/checkout/TotalBreakdown";
 import { CheckoutActions } from "@/components/checkout/CheckoutActions";
-import { TopUpModal } from "@/components/checkout/TopUpModal";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
+import { useState } from "react";
 
 const MXN_PER_USDC = 19;
 
@@ -28,9 +28,9 @@ export default function CheckoutPage() {
   const userEmail = session?.user?.email || wallet?.email;
   const estaLogueado = !!userEmail;
 
-  const { saldoUSDC, descuento } = useCheckoutAccount(userEmail);
+  const { saldoUSDC, descuento, refrescarSaldo } = useCheckoutAccount(userEmail);
   const codigo = useDiscountCode();
-  const recarga = useSimulatedTopUp();
+  const [modalRecarga, setModalRecarga] = useState(false);
   const { codigoAplicado } = codigo;
 
   const subtotal = items.reduce((sum, item) => sum + item.precioMXN * item.quantity, 0);
@@ -44,7 +44,7 @@ export default function CheckoutPage() {
     : descuento > 0 ? "Descuento lealtad RIZO" : "";
 
   // Saldo total en MXN
-  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + recarga.saldoSimulado;
+  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC);
   const precioConDescuento = items.length
     ? Math.round(subtotal * (1 - descuentoEfectivo / 100))
     : 0;
@@ -93,7 +93,7 @@ export default function CheckoutPage() {
             saldoMXN={saldoMXN}
             tienesSaldo={tienesSaldo}
             precioConDescuento={precioConDescuento}
-            onTopUp={recarga.abrirModal}
+            onTopUp={() => setModalRecarga(true)}
           />
         )}
 
@@ -111,19 +111,16 @@ export default function CheckoutPage() {
           errorPago={errorPago}
           onLogin={connect}
           onPay={pagar}
-          onTopUp={recarga.abrirModal}
+          onTopUp={() => setModalRecarga(true)}
         />
       </div>
 
-      {recarga.modalAbierto && (
-        <TopUpModal
-          montoRecarga={recarga.montoRecarga}
-          recargado={recarga.recargado}
-          onSelectMonto={recarga.setMontoRecarga}
-          onSimular={recarga.simularRecarga}
-          onClose={recarga.cerrarModal}
-        />
-      )}
+      <RecargarSaldoModal
+        isOpen={modalRecarga}
+        onClose={() => setModalRecarga(false)}
+        userEmail={userEmail || ""}
+        onSuccess={refrescarSaldo}
+      />
     </div>
   );
 }

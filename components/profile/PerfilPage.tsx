@@ -13,12 +13,16 @@ import { ProfileStats } from "@/components/profile/ProfileStats";
 import { ProfileTabContent } from "@/components/profile/ProfileTabContent";
 import { EditProfileModal } from "@/components/profile/EditProfileModal";
 import type { ProfileTab } from "@/components/profile/types";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
+import { useEffect } from "react";
 
 export default function PerfilPage() {
   const { data: session } = useSession();
   const { wallet } = useAccesly();
   const [tab, setTab] = useState<ProfileTab>("publicaciones");
   const searchParams = useSearchParams();
+  const [modalRecarga, setModalRecarga] = useState(false);
+  const [saldoUSDC, setSaldoUSDC] = useState(0);
 
   const userEmail = session?.user?.email || wallet?.email;
   // Viewing someone else's profile via /perfil?usuario=<id>. Falls back to
@@ -30,6 +34,26 @@ export default function PerfilPage() {
     perfil, setPerfil, cargando, following, followerCount, followingCount, onFollowChange,
   } = useProfile({ userEmail, viewedUserId, isOwnProfile });
   const editor = useProfileEditor(perfil, setPerfil);
+
+  // Fetch USDC balance for own profile
+  useEffect(() => {
+    if (!isOwnProfile || !userEmail) return;
+    fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`)
+      .then((r) => r.json())
+      .then((data) => { if (typeof data.usdc === "number") setSaldoUSDC(data.usdc); })
+      .catch(() => {});
+  }, [isOwnProfile, userEmail]);
+
+  const refrescarSaldo = async () => {
+    if (!userEmail) return;
+    try {
+      const r = await fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`);
+      const data = await r.json();
+      if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+    } catch {
+      // ignore
+    }
+  };
 
   const userInicial = perfil?.name?.[0]?.toUpperCase() || userEmail?.[0]?.toUpperCase() || "?";
   const username = perfil?.email?.split("@")[0] || "";
@@ -82,7 +106,7 @@ export default function PerfilPage() {
         onFollowChange={onFollowChange}
       />
 
-      <ProfileInfo perfil={perfil} username={username} isOwnProfile={isOwnProfile} />
+      <ProfileInfo perfil={perfil} username={username} isOwnProfile={isOwnProfile} saldoUSDC={saldoUSDC} onRecargar={() => setModalRecarga(true)} />
 
       <ProfileStats
         posts={perfil?._count?.posts ?? 0}
@@ -112,6 +136,16 @@ export default function PerfilPage() {
           obtenerUbicacion={editor.obtenerUbicacion}
           handleGuardar={editor.handleGuardar}
           onCancel={editor.cancelEditing}
+        />
+      )}
+
+      {/* Modal Recargar Saldo (SEP-24) */}
+      {isOwnProfile && userEmail && (
+        <RecargarSaldoModal
+          isOpen={modalRecarga}
+          onClose={() => setModalRecarga(false)}
+          userEmail={userEmail}
+          onSuccess={refrescarSaldo}
         />
       )}
     </div>
