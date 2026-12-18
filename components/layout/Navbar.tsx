@@ -44,12 +44,12 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="w-full bg-[#FAF8F5] border-b border-[#D7CCC8] sticky top-0 z-40">
+      <nav aria-label="Principal" className="w-full bg-[#FAF8F5] border-b border-[#D7CCC8] sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-[#8D6E63] text-lg">◎</span>
+          <Link href="/" aria-label="RIZO, inicio" className="flex items-center gap-2">
+            <span aria-hidden="true" className="text-[#8D6E63] text-lg">◎</span>
             <span className="text-xl font-bold text-[#3E2723] tracking-tight"
               style={{ fontFamily: "var(--font-playfair)" }}>
               RIZO
@@ -75,10 +75,12 @@ export default function Navbar() {
           {/* Derecha */}
           <div className="hidden md:flex items-center gap-3">
             {/* Cart icon */}
-            <Link href="/carrito" className="relative w-8 h-8 flex items-center justify-center text-[#4E342E] hover:text-[#8D6E63] transition-colors">
-              <ShoppingCart className="w-5 h-5" />
+            <Link href="/carrito"
+              aria-label={cartCount > 0 ? `Carrito, ${cartCount} productos` : "Carrito"}
+              className="relative w-10 h-10 flex items-center justify-center rounded-full text-[#4E342E] hover:text-[#8D6E63] transition-colors">
+              <ShoppingCart className="w-5 h-5" aria-hidden="true" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#8D6E63] text-white text-[9px] font-bold flex items-center justify-center">
+                <span aria-hidden="true" className="absolute top-0 right-0 w-4 h-4 rounded-full bg-[#8D6E63] text-white text-[9px] font-bold flex items-center justify-center">
                   {cartCount > 9 ? "9+" : cartCount}
                 </span>
               )}
@@ -87,8 +89,10 @@ export default function Navbar() {
               <div className="relative">
                 <button
                   onClick={() => setDropdownOpen((o) => !o)}
+                  aria-label="Menú de usuario"
+                  aria-expanded={dropdownOpen}
                   className="w-8 h-8 rounded-full bg-[#8D6E63] flex items-center justify-center cursor-pointer">
-                  <span className="text-xs font-bold text-white">{userInicial}</span>
+                  <span aria-hidden="true" className="text-xs font-bold text-white">{userInicial}</span>
                 </button>
                 {dropdownOpen && (
                   <>
@@ -98,7 +102,7 @@ export default function Navbar() {
                         <p className="text-xs font-semibold text-[#3E2723]">
                           {session?.user?.name || wallet?.email?.split("@")[0] || "Usuario"}
                         </p>
-                        <p className="text-xs text-[#A1887F]">
+                        <p className="text-xs text-[#7D645C]">
                           {session?.user?.email || wallet?.email || ""}
                         </p>
                       </div>
@@ -119,15 +123,18 @@ export default function Navbar() {
           </div>
 
           {/* Menú móvil — hamburguesa */}
-          <button className="md:hidden text-[#4E342E]"
-            onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? "✕" : "☰"}
+          <button className="md:hidden w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-[#4E342E]"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menuOpen}
+            aria-controls="menu-movil">
+            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
           </button>
         </div>
 
         {/* Menú móvil desplegable */}
         {menuOpen && (
-          <div className="md:hidden bg-[#FAF8F5] border-t border-[#D7CCC8] px-6 py-4 flex flex-col gap-4">
+          <div id="menu-movil" className="md:hidden bg-[#FAF8F5] border-t border-[#D7CCC8] px-6 py-4 flex flex-col gap-4">
             {linksBase.map((item) => (
               <Link key={item.label} href={item.href}
                 className="text-sm text-[#4E342E]"
@@ -144,7 +151,7 @@ export default function Navbar() {
             ))}
             {estaLogueado ? (
               <button onClick={handleDesconectar}
-                className="text-sm text-[#8D6E63] text-left">
+                className="text-sm text-[#6D4C41] text-left">
                 Cerrar sesion
               </button>
             ) : (
@@ -155,7 +162,7 @@ export default function Navbar() {
             )}
             <Link href="/carrito" onClick={() => setMenuOpen(false)}
               className="flex items-center gap-2 text-sm text-[#4E342E]">
-              <ShoppingCart className="w-4 h-4" />
+              <ShoppingCart className="w-4 h-4" aria-hidden="true" />
               Carrito {cartCount > 0 && <span className="bg-[#8D6E63] text-white text-xs px-1.5 py-0.5 rounded-full">{cartCount}</span>}
             </Link>
           </div>
