@@ -126,6 +126,24 @@ impl RizoLoyalty {
         }
     }
 
+    /// Quema tokens RIZO del usuario al canjear un descuento.
+    /// Requiere que el usuario autorice la operación.
+    /// Falla si el balance es insuficiente.
+    /// Emite evento: tok_burn
+    pub fn burn(env: Env, user: Address, amount: i128) {
+        user.require_auth();
+
+        let key = DataKey::Balance(user.clone());
+        let balance: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+
+        if balance < amount {
+            panic!("balance insuficiente para quemar");
+        }
+
+        env.storage().persistent().set(&key, &(balance - amount));
+        env.events().publish((symbol_short!("tok_burn"), user), amount);
+    }
+
     /// Retorna cuántas compras hizo el usuario en los últimos 30 días.
     pub fn get_purchase_count(env: Env, user: Address) -> u32 {
         let now = env.ledger().timestamp();
@@ -245,5 +263,32 @@ mod tests {
         client.expire_tokens(&user);
         // 500 + (100/10) + (100/10) = 520 — no expirado
         assert_eq!(client.get_balance(&user), 520);
+    }
+
+    #[test]
+    fn test_burn_reduces_balance() {
+        let (env, client) = setup();
+        let user = Address::generate(&env);
+
+        client.add_tokens(&user, &500);
+        assert_eq!(client.get_balance(&user), 500);
+
+        client.burn(&user, &200);
+        assert_eq!(client.get_balance(&user), 300);
+
+        // burn total
+        client.burn(&user, &300);
+        assert_eq!(client.get_balance(&user), 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "balance insuficiente para quemar")]
+    fn test_burn_panics_on_insufficient_balance() {
+        let (env, client) = setup();
+        let user = Address::generate(&env);
+
+        client.add_tokens(&user, &100);
+        // intentar quemar más de lo disponible → debe panic
+        client.burn(&user, &101);
     }
 }

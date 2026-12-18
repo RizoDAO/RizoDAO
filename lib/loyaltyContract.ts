@@ -32,12 +32,13 @@ function getRpcServer(): SorobanRpc.Server {
 
 // ─── Helpers internos ─────────────────────────────────────────────────────────
 
-/** Construye, simula, ensambla, firma y envía una transacción de escritura. */
+/** Construye, simula, ensambla, firma y envía una transacción de escritura.
+ *  Retorna el hash de la transacción confirmada. */
 async function submitTx(
   methodName: string,
   args: ReturnType<typeof nativeToScVal>[],
   signerSecret: string
-): Promise<void> {
+): Promise<string> {
   const server = getRpcServer();
   const keypair = Keypair.fromSecret(signerSecret);
   const account = await server.getAccount(keypair.publicKey());
@@ -64,11 +65,15 @@ async function submitTx(
   for (let i = 0; i < 10; i++) {
     await new Promise((r) => setTimeout(r, 2000));
     const response = await server.getTransaction(sendResult.hash);
-    if (response.status === SorobanRpc.Api.GetTransactionStatus.SUCCESS) return;
+    if (response.status === SorobanRpc.Api.GetTransactionStatus.SUCCESS) {
+      return sendResult.hash;
+    }
     if (response.status === SorobanRpc.Api.GetTransactionStatus.FAILED) {
       throw new Error(`[loyalty] transacción fallida: ${sendResult.hash}`);
     }
   }
+
+  throw new Error(`[loyalty] timeout esperando confirmación: ${sendResult.hash}`);
 }
 
 /** Simula una llamada de solo lectura y retorna el valor de retorno. */
@@ -122,6 +127,25 @@ export async function addTokens(
   );
 }
 
+/**
+ * Quema tokens del usuario al canjear un descuento (requiere su clave secreta).
+ * Retorna el hash de la transacción Stellar confirmada.
+ * Lanza un error si el balance on-chain es insuficiente.
+ */
+export async function burnTokens(
+  userSecret: string,
+  amount: number
+): Promise<string> {
+  const keypair = Keypair.fromSecret(userSecret);
+  return submitTx(
+    "burn",
+    [
+      new Address(keypair.publicKey()).toScVal(),
+      nativeToScVal(BigInt(amount), { type: "i128" }),
+    ],
+    userSecret
+  );
+}
 /**
  * Retorna el balance de tokens on-chain del usuario.
  */
