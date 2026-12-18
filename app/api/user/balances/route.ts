@@ -3,14 +3,13 @@ import { PrismaClient } from "@prisma/client";
 import * as StellarSdk from "@stellar/stellar-sdk";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { validateSearchParams, userBalancesSchema } from "@/lib/validations";
+import { HORIZON_URL, USDC_ISSUER } from "@/lib/stellarConfig";
 
 const prisma = new PrismaClient();
-const testnet = new StellarSdk.Horizon.Server(
-  "https://horizon-testnet.stellar.org"
-);
+const server = new StellarSdk.Horizon.Server(HORIZON_URL);
 
-const USDC_ISSUER =
-  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+// Mainnet USDC issuer (Circle) — used for the XLM/USDC order book price feed,
+// which always comes from the public network regardless of STELLAR_NETWORK.
 const USDC_ISSUER_MAINNET =
   "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 
@@ -38,7 +37,7 @@ export async function GET(req: NextRequest) {
 
     if (stellarAddress) {
       try {
-        const account = await testnet.loadAccount(stellarAddress);
+        const account = await server.loadAccount(stellarAddress);
         for (const b of account.balances) {
           if (b.asset_type === "native") {
             xlm = parseFloat(b.balance);

@@ -127,15 +127,17 @@ cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 | `NEXTAUTH_SECRET` | ✅ | Random 32+ character string (`openssl rand -base64 32`) |
 | `NEXTAUTH_URL` | ✅ | Base URL of the app, e.g. `http://localhost:3000` |
 | `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
-| `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar Testnet keypair |
+| `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar keypair (testnet or mainnet, matching `STELLAR_NETWORK`) |
 | `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
 | `UPSTASH_REDIS_REST_URL` | ➖ | Upstash Redis REST endpoint — enables shared rate limiting across serverless instances |
 | `UPSTASH_REDIS_REST_TOKEN` | ➖ | Upstash Redis REST token (paired with the URL above) |
-| `STELLAR_NETWORK` / `STELLAR_HORIZON_URL` | ➖ | Network and Horizon endpoint (defaults to Testnet) |
-| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token |
+| `STELLAR_NETWORK` | ➖ | `testnet` (default) or `mainnet`. **Switching this one variable changes every Stellar client**: Horizon URL, Soroban RPC URL, network passphrase, and USDC issuer. Friendbot funding is automatically disabled on mainnet. |
+| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token (default: `RIZO`) |
 | `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
 | `SBT_CONTRACT_ID` | ➖ | Deployed `rizo-sbt` contract ID |
 | `RESEND_API_KEY` / `EMAIL_FROM` | ➖ | Transactional email via Resend |
+
+> **Network URLs are no longer configurable individually.** `lib/stellarConfig.ts` derives Horizon URL, Soroban RPC URL, USDC issuer, and the block explorer base URL from `STELLAR_NETWORK` alone. The old `STELLAR_HORIZON_URL` variable is no longer read.
 
 Never commit `.env`, `.env.local` or any file with real secrets.
 

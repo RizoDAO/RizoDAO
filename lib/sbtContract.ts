@@ -27,7 +27,6 @@ import {
   rpc as SorobanRpc,
   Contract,
   TransactionBuilder,
-  Networks,
   BASE_FEE,
   Keypair,
   Address,
@@ -37,8 +36,9 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
-const SOROBAN_RPC = "https://soroban-testnet.stellar.org";
-const NETWORK_PASSPHRASE = Networks.TESTNET;
+import { SOROBAN_RPC_URL, NETWORK_PASSPHRASE } from "./stellarConfig";
+
+const SOROBAN_RPC = SOROBAN_RPC_URL;
 const TX_POLL_ATTEMPTS = 15;
 const TX_POLL_INTERVAL_MS = 2000;
 
