@@ -12,6 +12,7 @@ export const createCitaSchema = z.object({
   // ISO datetime (preferred, carries the client timezone) or YYYY-MM-DD combined with time
   date: z.string().min(1, "date es requerido"),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "time debe tener formato HH:mm").optional(),
+  address: z.string().trim().max(300, "La dirección no puede superar 300 caracteres").optional(),
   notes: z.string().trim().max(500, "Las notas no pueden superar 500 caracteres").optional(),
   tokensUsed: z.number().int().min(0).optional(),
   usdcAmount: z.number().min(0).optional(),
