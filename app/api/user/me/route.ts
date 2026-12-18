@@ -4,7 +4,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { validateSearchParams, userMeSchema } from "@/lib/validations";
 
 export async function GET(req: NextRequest) {
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   const { data: params, error: valError } = validateSearchParams(
