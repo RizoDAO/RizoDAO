@@ -38,6 +38,7 @@ model User {
   discountCodes DiscountCode[]
   following     Follow[] @relation("FollowFollower")
   followers     Follow[] @relation("FollowFollowing")
+  credentialRequests CredentialRequest[] @relation("StylistCredentials")
 
   @@index([createdAt])
   @@index([stellarPublicKey])
@@ -204,4 +205,17 @@ enum Role {
   RIZADA
   MARCA
   ESTILISTA
+}
+
+model CredentialRequest {
+  id              String   @id @default(cuid())
+  stylistId       String
+  stylist         User     @relation("StylistCredentials", fields: [stylistId], references: [id], onDelete: Cascade)
+  credentialType  String
+  evidenceUrl     String?
+  status          String   @default("PENDING")
+  createdAt       DateTime @default(now())
+  reviewedAt      DateTime?
+
+  @@index([stylistId, status])
 }
