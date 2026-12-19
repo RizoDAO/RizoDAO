@@ -19,6 +19,17 @@ pub enum DataKey {
     Balance(Address),
     /// Vec<u64> con timestamps (Unix) de compras recientes
     Purchases(Address),
+    /// Admin address authorized to mint tokens
+    Admin,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+#[repr(u32)]
+pub enum LoyaltyError {
+    AlreadyInitialized = 1,
+    Unauthorized = 2,
+    InvalidAmount = 3,
 }
 
 // ─── Contrato ─────────────────────────────────────────────────────────────────
@@ -28,11 +39,25 @@ pub struct RizoLoyalty;
 
 #[contractimpl]
 impl RizoLoyalty {
+    /// Initialize contract with admin. Can only be called once.
+    pub fn initialize(env: Env, admin: Address) {
+        if env.storage().instance().has(&DataKey::Admin) {
+            panic!("Already initialized");
+        }
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Admin, &admin);
+    }
+
     /// Agrega tokens RIZO al usuario.
-    /// Requiere que el usuario autorice la operación.
+    /// Requiere autorización del admin.
     /// Emite evento: tok_add
     pub fn add_tokens(env: Env, user: Address, amount: i128) {
-        user.require_auth();
+        if amount <= 0 {
+            panic!("Invalid amount");
+        }
+        
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        admin.require_auth();
 
         let key = DataKey::Balance(user.clone());
         let balance: i128 = env.storage().persistent().get(&key).unwrap_or(0);
@@ -51,9 +76,15 @@ impl RizoLoyalty {
 
     /// Registra una compra, actualiza historial y otorga tokens.
     /// Tokens ganados = amount / TOKENS_PER_UNIT (1 token cada 10 MXN).
+    /// Requiere autorización del admin.
     /// Emite evento: purchase
     pub fn register_purchase(env: Env, user: Address, amount: i128) {
-        user.require_auth();
+        if amount <= 0 {
+            panic!("Invalid amount");
+        }
+        
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        admin.require_auth();
 
         let now = env.ledger().timestamp();
 
