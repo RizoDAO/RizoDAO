@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import * as StellarSdk from "@stellar/stellar-sdk";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -8,10 +7,10 @@ import { sendPurchaseConfirmationEmail } from "@/lib/email";
 import { checkDiscount, registerPurchase } from "@/lib/loyaltyContract";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { validateBody, pagoSchema } from "@/lib/validations";
+import { HORIZON_URL, NETWORK_PASSPHRASE, USDC_ISSUER } from "@/lib/stellarConfig";
+import { getServerSession } from "next-auth";
 
-const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const server = new StellarSdk.Horizon.Server(HORIZON_URL);
-const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const USDC = new StellarSdk.Asset("USDC", USDC_ISSUER);
 
 /**
@@ -40,7 +39,7 @@ async function submitStellarPayment(
   const account = await server.loadAccount(keypair.publicKey());
   const tx = new StellarSdk.TransactionBuilder(account, {
     fee: StellarSdk.BASE_FEE,
-    networkPassphrase: StellarSdk.Networks.TESTNET,
+    networkPassphrase: NETWORK_PASSPHRASE,
   })
     .addOperation(
       StellarSdk.Operation.payment({
@@ -200,7 +199,7 @@ async function reconcilePurchase(
 }
 
 export async function POST(req: NextRequest) {
-  const rlError = checkRateLimit(req);
+  const rlError = await checkRateLimit(req);
   if (rlError) return rlError;
 
   const { data, error: valError } = await validateBody(req, pagoSchema);

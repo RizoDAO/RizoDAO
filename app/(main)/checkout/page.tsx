@@ -1,10 +1,21 @@
 "use client";
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useAccesly } from "accesly";
-import { ArrowLeft, ShoppingBag, AlertCircle, CreditCard, X, Wallet } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
+import { useCheckoutAccount } from "@/hooks/useCheckoutAccount";
+import { useDiscountCode } from "@/hooks/useDiscountCode";
+import { useSimulatedTopUp } from "@/hooks/useSimulatedTopUp";
+import { useCheckoutPayment } from "@/hooks/useCheckoutPayment";
+import { useHasMounted } from "@/hooks/useHasMounted";
+import { CheckoutHeader } from "@/components/checkout/CheckoutHeader";
+import { OrderSummary } from "@/components/checkout/OrderSummary";
+import { PointsBanner } from "@/components/checkout/PointsBanner";
+import { DiscountCodeCard } from "@/components/checkout/DiscountCodeCard";
+import { PaymentMethodCard } from "@/components/checkout/PaymentMethodCard";
+import { TotalBreakdown } from "@/components/checkout/TotalBreakdown";
+import { CheckoutActions } from "@/components/checkout/CheckoutActions";
+import { TopUpModal } from "@/components/checkout/TopUpModal";
 
 const MXN_PER_USDC = 19;
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -13,10 +24,15 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const { wallet, connect } = useAccesly();
-
   const items = useCartStore((state) => state.items);
-  const setPagoExitoso = useCartStore((state) => state.setPagoExitoso);
-  const clearCart = useCartStore((state) => state.clearCart);
+
+  const userEmail = session?.user?.email || wallet?.email;
+  const estaLogueado = !!userEmail;
+
+  const { saldoUSDC, descuento } = useCheckoutAccount(userEmail);
+  const codigo = useDiscountCode();
+  const recarga = useSimulatedTopUp();
+  const { codigoAplicado } = codigo;
 
   const subtotal = items.reduce((sum, item) => sum + item.precioMXN * item.quantity, 0);
   const totalTokens = items.reduce((sum, item) => sum + item.tokens * item.quantity, 0);
@@ -160,131 +176,24 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
-
-      {/* Header */}
-      <header className="bg-white border-b border-[#D7CCC8] px-6 py-4 sticky top-0 z-10">
-        <div className="max-w-lg mx-auto flex items-center gap-3">
-          <button
-            onClick={() => router.back()}
-            className="w-8 h-8 rounded-full border border-[#D7CCC8] flex items-center justify-center hover:bg-[#EFEBE9] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 text-[#6D4C41]" />
-          </button>
-          <h1
-            className="text-lg font-semibold text-[#3E2723]"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            Confirmar compra
-          </h1>
-        </div>
-      </header>
+      <CheckoutHeader onBack={() => router.back()} />
 
       <div className="px-4 py-6 max-w-lg mx-auto space-y-4">
+        <OrderSummary items={items} />
+        <PointsBanner totalTokens={totalTokens} />
 
-        {/* Resumen del producto */}
-        <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5">
-          <h3
-            className="text-base font-semibold text-[#3E2723] mb-4"
-            style={{ fontFamily: "var(--font-playfair)" }}
-          >
-            Resumen de compra
-          </h3>
-          {items.map(producto => <div key={producto.id} className="flex gap-4 mb-4">
-            <div className="w-24 h-24 rounded-xl bg-[#EFEBE9] overflow-hidden flex-shrink-0">
-              <img
-                src={producto.imagen}
-                alt={producto.nombre}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='%23EFEBE9'%3E%3Crect width='96' height='96'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='28'%3E%F0%9F%A7%B4%3C/text%3E%3C/svg%3E";
-                }}
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-[#A1887F] mb-0.5">{producto.marca}</p>
-              <h4
-                className="text-sm font-semibold text-[#3E2723] leading-snug mb-2"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                {producto.nombre}
-              </h4>
-              <p className="text-xl font-bold text-[#8D6E63]">${producto.precioMXN * producto.quantity} MXN <span className="text-sm">x{producto.quantity}</span></p>
-            </div>
-          </div>)}
-        </div>
-
-        {/* Puntos que ganará */}
-        <div className="bg-gradient-to-br from-[#EFEBE9] to-[#D7CCC8] rounded-2xl p-5 border border-[#BCAAA4]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-[#6D4C41] mb-1">Ganarás en esta compra</p>
-              <p
-                className="text-2xl font-bold text-[#8D6E63]"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                +{totalTokens} puntos RIZO
-              </p>
-              <p className="text-xs text-[#A1887F] mt-0.5">
-                500 puntos = 10% · 1,000 puntos = envio gratis
-              </p>
-            </div>
-            <span className="text-4xl">🎁</span>
-          </div>
-        </div>
-
-        {/* Código de descuento */}
         {estaLogueado && (
-          <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5 space-y-3">
-            <h3
-              className="text-sm font-semibold text-[#3E2723]"
-              style={{ fontFamily: "var(--font-playfair)" }}
-            >
-              Código de descuento
-            </h3>
-
-            {codigoAplicado ? (
-              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-green-700">
-                    {codigoAplicado.discount}% aplicado
-                  </p>
-                  <p className="text-xs text-green-600 font-mono">{codigoAplicado.code}</p>
-                </div>
-                <button
-                  onClick={() => setCodigoAplicado(null)}
-                  className="text-xs text-[#A1887F] hover:text-[#6D4C41] underline"
-                >
-                  Quitar
-                </button>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={codigoInput}
-                  onChange={(e) => { setCodigoInput(e.target.value.toUpperCase()); setErrorCodigo(null); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleAplicarCodigo()}
-                  placeholder="RIZO-XXXXXX"
-                  className="flex-1 border border-[#D7CCC8] rounded-xl px-4 py-2.5 text-sm font-mono text-[#3E2723] placeholder-[#D7CCC8] focus:outline-none focus:border-[#8D6E63] bg-[#FAF8F5]"
-                />
-                <button
-                  onClick={handleAplicarCodigo}
-                  disabled={!codigoInput.trim() || validandoCodigo}
-                  className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#8D6E63] text-white hover:bg-[#6D4C41] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {validandoCodigo ? "..." : "Aplicar"}
-                </button>
-              </div>
-            )}
-
-            {errorCodigo && (
-              <p className="text-xs text-red-600">{errorCodigo}</p>
-            )}
-          </div>
+          <DiscountCodeCard
+            codigoInput={codigo.codigoInput}
+            codigoAplicado={codigoAplicado}
+            validandoCodigo={codigo.validandoCodigo}
+            errorCodigo={codigo.errorCodigo}
+            onInputChange={codigo.cambiarInput}
+            onApply={codigo.aplicarCodigo}
+            onRemove={codigo.quitarCodigo}
+          />
         )}
 
-        {/* Saldo y método de pago */}
         {estaLogueado && (
           <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5 space-y-4">
             <h3

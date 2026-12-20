@@ -69,13 +69,14 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
       <div className="bg-white rounded-3xl border border-[#D7CCC8] p-6 md:p-8">
         <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
           <div
+            aria-hidden="true"
             className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl flex-shrink-0"
             style={{ background: "linear-gradient(135deg, #EFEBE9, #D7CCC8)" }}
           >
             {curlInfo.emoji}
           </div>
           <div className="flex-1">
-            <p className="text-xs font-semibold text-[#A1887F] uppercase tracking-wider mb-1">
+            <p className="text-xs font-semibold text-[#7D645C] uppercase tracking-wider mb-1">
               Tu tipo de rizo
             </p>
             <h2
@@ -91,7 +92,7 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
         </div>
 
         {/* Profile stats */}
-        <div className="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-[#FAF8F5]">
+        <dl className="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-[#FAF8F5]">
           {[
             { label: "Porosidad", value: profile.porosity },
             { label: "Grosor", value: profile.thickness },
@@ -99,24 +100,24 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
           ].map((stat) => (
             <div
               key={stat.label}
-              className="bg-[#FAF8F5] rounded-xl p-3 text-center"
+              className="bg-[#FAF8F5] rounded-xl p-3 text-center flex flex-col-reverse"
             >
-              <p
-                className="text-base font-bold text-[#8D6E63] capitalize"
+              <dt className="text-xs text-[#7D645C] mt-0.5">{stat.label}</dt>
+              <dd
+                className="text-base font-bold text-[#6D4C41] capitalize"
                 style={{ fontFamily: "var(--font-playfair)" }}
               >
                 {stat.value}
-              </p>
-              <p className="text-xs text-[#A1887F] mt-0.5">{stat.label}</p>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
 
       {/* Porosity tip */}
       {porosityTip && (
         <div className="bg-gradient-to-r from-[#EFEBE9] to-[#FAF8F5] rounded-2xl border border-[#D7CCC8] p-5 flex gap-3">
-          <span className="text-2xl flex-shrink-0">💡</span>
+          <span aria-hidden="true" className="text-2xl flex-shrink-0">💡</span>
           <div>
             <p className="text-sm font-semibold text-[#3E2723] mb-1">
               Consejo para porosidad {profile.porosity}
@@ -128,7 +129,7 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
 
       {/* Recommended products */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-4">
           <h3
             className="text-lg font-bold text-[#3E2723]"
             style={{ fontFamily: "var(--font-playfair)" }}
@@ -137,19 +138,19 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
           </h3>
           <Link
             href="/tienda"
-            className="text-xs text-[#8D6E63] hover:underline font-medium"
+            className="inline-flex items-center min-h-6 py-1 text-xs text-[#6D4C41] hover:underline font-medium"
           >
-            Ver todos →
+            Ver todos <span aria-hidden="true">&nbsp;→</span>
           </Link>
         </div>
 
         {products.length === 0 ? (
           <div className="bg-white rounded-2xl border border-[#D7CCC8] p-12 text-center">
-            <span className="text-4xl mb-3 block">🧴</span>
+            <span aria-hidden="true" className="text-4xl mb-3 block">🧴</span>
             <p className="text-sm font-semibold text-[#3E2723]">
               Pronto habrá productos para tu perfil
             </p>
-            <p className="text-xs text-[#A1887F] mt-1">
+            <p className="text-xs text-[#7D645C] mt-1">
               Mientras tanto, explora toda la tienda
             </p>
             <Link
@@ -167,34 +168,35 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
                 onClick={() => handleProductClick(product)}
                 className="bg-white rounded-2xl overflow-hidden border border-[#D7CCC8] shadow-sm hover:shadow-md transition-all text-left group"
               >
-                <div className="aspect-square bg-[#EFEBE9] overflow-hidden">
+                <span className="block aspect-square bg-[#EFEBE9] overflow-hidden">
+                  {/* Decorative: the product name is part of the button's text. */}
                   <img
                     src={product.imageUrl ?? ""}
-                    alt={product.name}
+                    alt=""
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src =
                         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' fill='%23EFEBE9'%3E%3Crect width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='40'%3E%F0%9F%A7%B4%3C/text%3E%3C/svg%3E";
                     }}
                   />
-                </div>
-                <div className="p-4 space-y-1.5">
-                  <p className="text-xs text-[#A1887F]">{product.brandName}</p>
-                  <h4
-                    className="text-sm font-semibold text-[#3E2723] leading-snug line-clamp-2"
+                </span>
+                <span className="block p-4 space-y-1.5">
+                  <span className="block text-xs text-[#7D645C]">{product.brandName}</span>
+                  <span
+                    className="block text-sm font-semibold text-[#3E2723] leading-snug line-clamp-2"
                     style={{ fontFamily: "var(--font-playfair)" }}
                   >
                     {product.name}
-                  </h4>
-                  <p className="text-base font-bold text-[#8D6E63]">
+                  </span>
+                  <span className="block text-base font-bold text-[#8D6E63]">
                     ${Math.round(product.price * MXN_PER_USDC).toLocaleString("es-MX")} MXN
-                  </p>
+                  </span>
                   {product.tokenPrice > 0 && (
-                    <div className="inline-flex items-center gap-1 bg-[#EFEBE9] text-[#6D4C41] text-xs font-medium px-2 py-0.5 rounded-full">
-                      🪙 +{product.tokenPrice} pts
-                    </div>
+                    <span className="inline-flex items-center gap-1 bg-[#EFEBE9] text-[#6D4C41] text-xs font-medium px-2 py-0.5 rounded-full">
+                      <span aria-hidden="true">🪙</span> +{product.tokenPrice} pts
+                    </span>
                   )}
-                </div>
+                </span>
               </button>
             ))}
           </div>
@@ -221,7 +223,7 @@ export default function ResultCard({ profile, products, onRetake }: Props) {
           href="/perfil"
           className="flex-1 py-3 rounded-2xl text-sm font-semibold bg-[#8D6E63] text-white hover:bg-[#6D4C41] transition-colors text-center"
         >
-          Ver mi perfil →
+          Ver mi perfil <span aria-hidden="true">→</span>
         </Link>
       </div>
     </div>

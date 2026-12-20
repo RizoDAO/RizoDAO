@@ -1,10 +1,9 @@
 import * as StellarSdk from "@stellar/stellar-sdk";
+import { HORIZON_URL, NETWORK_PASSPHRASE, fundWithFriendbot } from "./stellarConfig";
 
-const server = new StellarSdk.Horizon.Server(
-  process.env.STELLAR_HORIZON_URL || "https://horizon-testnet.stellar.org"
-);
+const server = new StellarSdk.Horizon.Server(HORIZON_URL);
 
-const networkPassphrase = StellarSdk.Networks.TESTNET;
+const networkPassphrase = NETWORK_PASSPHRASE;
 
 function getIssuerKeypair(): StellarSdk.Keypair {
   const secret = process.env.STELLAR_ISSUER_SECRET_KEY;
@@ -26,10 +25,8 @@ export async function crearCuentaStellar(): Promise<{
 }> {
   const keypair = StellarSdk.Keypair.random();
 
-  // Fondear con Friendbot en testnet
-  await fetch(
-    `https://friendbot.stellar.org?addr=${keypair.publicKey()}`
-  );
+  // Fund with Friendbot (testnet only; no-op on mainnet)
+  await fundWithFriendbot(keypair.publicKey());
 
   return {
     publicKey: keypair.publicKey(),
