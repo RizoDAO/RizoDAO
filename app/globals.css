@@ -57,6 +57,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ── Foco visible para navegación con teclado ──
+   In the base layer so utilities like focus:outline-none on inputs still win. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #6D4C41;
+    outline-offset: 2px;
+  }
+}
+
 /* ── Scrollbar sutil ── */
 ::-webkit-scrollbar {
   width: 6px;

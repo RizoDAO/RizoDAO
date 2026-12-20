@@ -3,12 +3,9 @@
  * NO importar desde rutas API o código de servidor.
  */
 import * as StellarSdk from "@stellar/stellar-sdk";
+import { HORIZON_URL, NETWORK_PASSPHRASE, USDC_ISSUER } from "./stellarConfig";
 
-export const HORIZON_URL = "https://horizon-testnet.stellar.org";
-export const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
-
-export const USDC_ISSUER =
-  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+export { HORIZON_URL, NETWORK_PASSPHRASE, USDC_ISSUER };
 
 export const USDC_ASSET = new StellarSdk.Asset("USDC", USDC_ISSUER);
 

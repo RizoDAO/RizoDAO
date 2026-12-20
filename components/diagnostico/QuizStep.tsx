@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 
 export type QuizOption = {
   value: string;
@@ -36,20 +37,35 @@ export default function QuizStep({
   isLoading = false,
 }: Props) {
   const progress = (stepNumber / totalSteps) * 100;
+  const questionId = `pregunta-${step.id}`;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Each step replaces the previous one, so move focus to the new question;
+  // otherwise keyboard and screen reader users are left on a removed button.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step.id]);
 
   return (
     <div className="w-full max-w-2xl mx-auto">
       {/* Progress bar */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-[#A1887F]">
+          <span className="text-xs font-medium text-[#7D645C]">
             Paso {stepNumber} de {totalSteps}
           </span>
-          <span className="text-xs font-medium text-[#A1887F]">
+          <span aria-hidden="true" className="text-xs font-medium text-[#7D645C]">
             {Math.round(progress)}%
           </span>
         </div>
-        <div className="h-2 rounded-full bg-[#EFEBE9] overflow-hidden">
+        <div
+          role="progressbar"
+          aria-label="Progreso del diagnóstico"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          className="h-2 rounded-full bg-[#EFEBE9] overflow-hidden"
+        >
           <div
             className="h-full rounded-full transition-all duration-500"
             style={{
@@ -63,31 +79,35 @@ export default function QuizStep({
       {/* Question */}
       <div className="mb-8 text-center">
         <h2
-          className="text-2xl md:text-3xl font-bold text-[#3E2723] mb-2"
+          id={questionId}
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl md:text-3xl font-bold text-[#3E2723] mb-2 outline-none scroll-mt-24"
           style={{ fontFamily: "var(--font-playfair)" }}
         >
           {step.question}
         </h2>
         {step.subtitle && (
-          <p className="text-sm text-[#A1887F]">{step.subtitle}</p>
+          <p className="text-sm text-[#7D645C]">{step.subtitle}</p>
         )}
       </div>
 
       {/* Options grid */}
-      <div className="grid grid-cols-2 gap-3 mb-8">
+      <div role="group" aria-labelledby={questionId} className="grid grid-cols-2 gap-3 mb-8">
         {step.options.map((option) => {
           const isSelected = selected === option.value;
           return (
             <button
               key={option.value}
               onClick={() => onSelect(option.value)}
+              aria-pressed={isSelected}
               className="flex flex-col items-center gap-2 p-4 rounded-2xl border-2 text-left transition-all duration-200 hover:shadow-md"
               style={{
                 borderColor: isSelected ? "#8D6E63" : "#D7CCC8",
                 backgroundColor: isSelected ? "#EFEBE9" : "#FFFFFF",
               }}
             >
-              <span className="text-3xl">{option.emoji}</span>
+              <span aria-hidden="true" className="text-3xl">{option.emoji}</span>
               <span
                 className="text-sm font-semibold text-center"
                 style={{ color: isSelected ? "#3E2723" : "#4E342E" }}
@@ -95,7 +115,7 @@ export default function QuizStep({
                 {option.label}
               </span>
               {option.description && (
-                <span className="text-xs text-[#A1887F] text-center leading-snug">
+                <span className="text-xs text-[#7D645C] text-center leading-snug">
                   {option.description}
                 </span>
               )}
@@ -112,7 +132,7 @@ export default function QuizStep({
             disabled={isLoading}
             className="flex-1 py-3 rounded-2xl text-sm font-semibold border-2 border-[#D7CCC8] text-[#6D4C41] hover:border-[#8D6E63] transition-colors disabled:opacity-50"
           >
-            ← Anterior
+            <span aria-hidden="true">←</span> Anterior
           </button>
         )}
         <button
@@ -130,9 +150,9 @@ export default function QuizStep({
               Calculando...
             </span>
           ) : stepNumber === totalSteps ? (
-            "Ver mis resultados ✨"
+            <>Ver mis resultados <span aria-hidden="true">✨</span></>
           ) : (
-            "Siguiente →"
+            <>Siguiente <span aria-hidden="true">→</span></>
           )}
         </button>
       </div>

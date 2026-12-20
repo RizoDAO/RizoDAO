@@ -5,7 +5,6 @@
 
 import {
   Horizon,
-  Networks,
   TransactionBuilder,
   Operation,
   Asset,
@@ -22,21 +21,19 @@ import {
   signTransaction,
 } from "@stellar/freighter-api";
 
-// ─── Configuración TESTNET ────────────────────────────────────────────────────
+import {
+  HORIZON_URL,
+  NETWORK_PASSPHRASE,
+  USDC_ISSUER,
+  IS_MAINNET,
+  fundWithFriendbot,
+} from "./stellarConfig";
 
-const HORIZON_URL = "https://horizon-testnet.stellar.org";
-const NETWORK_PASSPHRASE = Networks.TESTNET;
+// ─── Configuración de red ─────────────────────────────────────────────────────
+
 const server = new Horizon.Server(HORIZON_URL);
 
-/**
- * USDC en Stellar TESTNET.
- * Emisor oficial de Circle para TESTNET:
- *   https://stellar.expert/explorer/testnet/asset/USDC-GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
- */
-const USDC_ISSUER_TESTNET =
-  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
-
-export const USDC = new Asset("USDC", USDC_ISSUER_TESTNET);
+export const USDC = new Asset("USDC", USDC_ISSUER);
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -103,18 +100,15 @@ export async function connectWallet(): Promise<WalletInfo> {
   const activeNetwork = networkResult.network ?? "";
 
   if (
-    activeNetwork !== "TESTNET" &&
+    activeNetwork !== (IS_MAINNET ? "PUBLIC" : "TESTNET") &&
     networkResult.networkPassphrase !== NETWORK_PASSPHRASE
   ) {
     console.warn(
-      `⚠️  Freighter está en "${activeNetwork}". Se esperaba TESTNET.`
+      `⚠️  Freighter está en "${activeNetwork}". Se esperaba ${IS_MAINNET ? "PUBLIC" : "TESTNET"}.`
     );
   }
 
-  return {
-    publicKey: addressResult.address,
-    network: activeNetwork || "TESTNET",
-  };
+    return { publicKey: addressResult.address, network: activeNetwork || (IS_MAINNET ? "PUBLIC" : "TESTNET") };
 }
 
 /**
@@ -154,7 +148,7 @@ export async function getUSDCBalance(publicKey: string): Promise<string> {
         (b as Horizon.HorizonApi.BalanceLine<"credit_alphanum4">).asset_code ===
           "USDC" &&
         (b as Horizon.HorizonApi.BalanceLine<"credit_alphanum4">).asset_issuer ===
-          USDC_ISSUER_TESTNET
+          USDC_ISSUER
     );
     return bal ? (bal as Horizon.HorizonApi.BalanceLine<"credit_alphanum4">).balance : "0";
   } catch {
@@ -239,21 +233,13 @@ export async function sendUSDC({
   }
 }
 
-// ─── Utilidades TESTNET ───────────────────────────────────────────────────────
+// ─── Utilidades de red ────────────────────────────────────────────────────────
 
 /**
- * Fondea una cuenta nueva en TESTNET con el Friendbot de Stellar.
+ * Fondea una cuenta nueva en testnet con el Friendbot de Stellar.
+ * No-op (retorna false) cuando STELLAR_NETWORK=mainnet.
  */
-export async function fundTestnetAccount(publicKey: string): Promise<boolean> {
-  try {
-    const res = await fetch(
-      `https://friendbot.stellar.org?addr=${encodeURIComponent(publicKey)}`
-    );
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+export { fundWithFriendbot as fundTestnetAccount } from "./stellarConfig";
 
 /**
  * Agrega un trustline de USDC a la cuenta conectada.

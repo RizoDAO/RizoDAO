@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes, createHash } from "crypto";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 const prisma = new PrismaClient();
 
@@ -14,6 +15,9 @@ function hashToken(token: string): string {
 
 // Solicita un enlace de restablecimiento de contraseña.
 export async function POST(req: NextRequest) {
+  const rlError = await checkRateLimit(req);
+  if (rlError) return rlError;
+
   try {
     const { email } = await req.json();
 
@@ -57,6 +61,9 @@ export async function POST(req: NextRequest) {
 
 // Confirma el restablecimiento con el token de un solo uso.
 export async function PUT(req: NextRequest) {
+  const rlError = await checkRateLimit(req);
+  if (rlError) return rlError;
+
   try {
     const { token, password } = await req.json();
 
