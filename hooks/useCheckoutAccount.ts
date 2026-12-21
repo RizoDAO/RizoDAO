@@ -27,5 +27,16 @@ export function useCheckoutAccount(userEmail: string | null | undefined) {
       .catch(() => {});
   }, [userEmail]);
 
-  return { saldoUSDC, descuento };
+  const refrescarSaldo = async () => {
+    if (!userEmail) return;
+    try {
+      const r = await fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`);
+      const data = await r.json();
+      if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+    } catch {
+      // ignore
+    }
+  };
+
+  return { saldoUSDC, descuento, refrescarSaldo };
 }
