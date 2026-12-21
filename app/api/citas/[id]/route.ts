@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { notifyAppointmentConfirmation } from "@/lib/appointmentEmails";
 
 function getUserId(session: Awaited<ReturnType<typeof getServerSession<typeof authOptions>>>): string {
   return String(session?.user?.id ?? "");
@@ -94,9 +95,19 @@ export async function PATCH(
     const updated = await prisma.appointment.update({
       where: { id },
       data: { status },
+      include: {
+        user: { select: { name: true, email: true } },
+        stylist: { select: { name: true, email: true, latitude: true, longitude: true } },
+      },
     });
 
-    return NextResponse.json(updated);
+    // Confirmation/cancellation email is best-effort; never fails the update.
+    await notifyAppointmentConfirmation(updated);
+
+    const updatedResponse = { ...updated } as Record<string, unknown>;
+    delete updatedResponse.user;
+    delete updatedResponse.stylist;
+    return NextResponse.json(updatedResponse);
   } catch (error) {
     console.error("[/api/citas/[id] PATCH]", error);
     return NextResponse.json(

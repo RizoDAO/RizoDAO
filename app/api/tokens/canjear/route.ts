@@ -4,6 +4,7 @@ import { getAuthUser } from "@/lib/getAuthUser";
 import { generateDiscountCode } from "@/lib/generateCode";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { validateBody, canjearSchema } from "@/lib/validations";
+import { burnTokens } from "@/lib/loyaltyContract";
 
 const CANJE_CONFIG: Record<
   string,
@@ -44,6 +45,14 @@ export async function POST(req: NextRequest) {
   const config = CANJE_CONFIG[canjeType];
 
   try {
+    // Verify the user has a Stellar secret key configured for signing the burn
+    if (!user.stellarSecretKey) {
+      return NextResponse.json(
+        { error: "Cuenta Stellar no configurada" },
+        { status: 400 }
+      );
+    }
+
     if (user.tokens < config.tokens) {
       return NextResponse.json(
         { error: "Tokens insuficientes" },
@@ -51,7 +60,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verificar si ya tiene un código activo del mismo tipo
+    // Block duplicate active codes before touching anything
     const codigoActivo = await prisma.discountCode.findFirst({
       where: {
         userId: user.id,
@@ -68,11 +77,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── On-chain burn FIRST ──────────────────────────────────────────────────
+    // Only commit DB changes if the contract call succeeds.
+    // A failed burn throws here and the catch block returns 502 without
+    // creating any DiscountCode or TokenTransaction.
+    let stellarTxHash: string;
+    try {
+      stellarTxHash = await burnTokens(user.stellarSecretKey, config.tokens);
+    } catch (burnErr) {
+      console.error("[/api/tokens/canjear] on-chain burn failed:", burnErr);
+      return NextResponse.json(
+        { error: "Error al quemar tokens on-chain" },
+        { status: 502 }
+      );
+    }
+
+    // ── Atomic DB transaction (only reached on successful burn) ─────────────
     const code = generateDiscountCode();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30);
 
-    // Atomic: deduct tokens + create code + record transaction
     const [, discountCode] = await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
@@ -95,6 +119,7 @@ export async function POST(req: NextRequest) {
           amount: -config.tokens,
           type: "CANJE",
           reason: `Canje: ${config.description}`,
+          stellarTxHash,
         },
       }),
     ]);
@@ -105,6 +130,7 @@ export async function POST(req: NextRequest) {
       discount: discountCode.discount,
       description: discountCode.description,
       expiresAt: discountCode.expiresAt,
+      stellarTxHash,
     });
   } catch (error) {
     console.error("[/api/tokens/canjear]", error);

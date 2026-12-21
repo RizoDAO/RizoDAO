@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ACTIVE_STATUSES, createCitaSchema, overlapWindow, parseAppointmentDate } from "@/lib/citas";
+import { notifyAppointmentConfirmation } from "@/lib/appointmentEmails";
 
 function getUserId(session: Awaited<ReturnType<typeof getServerSession<typeof authOptions>>>): string {
   return String(session?.user?.id ?? "");
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { stylistId, date, time, notes, tokensUsed, usdcAmount } = parsed.data;
+    const { stylistId, date, time, address, notes, tokensUsed, usdcAmount } = parsed.data;
 
     const appointmentDate = parseAppointmentDate(date, time);
     if (!appointmentDate) {
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     const stylist = await prisma.user.findFirst({
       where: { id: stylistId, role: "ESTILISTA" },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, latitude: true, longitude: true },
     });
     if (!stylist) {
       return NextResponse.json({ error: "Estilista no encontrada" }, { status: 404 });
@@ -106,17 +107,28 @@ export async function POST(req: NextRequest) {
             stylistId: stylist.id,
             stylistName: stylist.name || stylist.email.split("@")[0],
             date: appointmentDate,
+            address: address || null,
             notes: notes || null,
             tokensUsed: tokensUsed || 0,
             usdcAmount: usdcAmount || 0,
             status: "pending",
+          },
+          include: {
+            user: { select: { name: true, email: true } },
+            stylist: { select: { name: true, email: true, latitude: true, longitude: true } },
           },
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
     );
 
-    return NextResponse.json(cita, { status: 201 });
+    // Confirmation email is best-effort; notifyAppointmentConfirmation never throws.
+    await notifyAppointmentConfirmation(cita);
+
+    const citaResponse = { ...cita } as Record<string, unknown>;
+    delete citaResponse.user;
+    delete citaResponse.stylist;
+    return NextResponse.json(citaResponse, { status: 201 });
   } catch (error) {
     const serializationConflict =
       error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";

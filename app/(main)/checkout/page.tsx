@@ -5,7 +5,6 @@ import { useAccesly } from "accesly";
 import { useCartStore } from "@/store/cartStore";
 import { useCheckoutAccount } from "@/hooks/useCheckoutAccount";
 import { useDiscountCode } from "@/hooks/useDiscountCode";
-import { useSimulatedTopUp } from "@/hooks/useSimulatedTopUp";
 import { useCheckoutPayment } from "@/hooks/useCheckoutPayment";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import { CheckoutHeader } from "@/components/checkout/CheckoutHeader";
@@ -15,7 +14,8 @@ import { DiscountCodeCard } from "@/components/checkout/DiscountCodeCard";
 import { PaymentMethodCard } from "@/components/checkout/PaymentMethodCard";
 import { TotalBreakdown } from "@/components/checkout/TotalBreakdown";
 import { CheckoutActions } from "@/components/checkout/CheckoutActions";
-import { TopUpModal } from "@/components/checkout/TopUpModal";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
+import { useState } from "react";
 
 const MXN_PER_USDC = 19;
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -29,9 +29,9 @@ export default function CheckoutPage() {
   const userEmail = session?.user?.email || wallet?.email;
   const estaLogueado = !!userEmail;
 
-  const { saldoUSDC, descuento } = useCheckoutAccount(userEmail);
+  const { saldoUSDC, descuento, refrescarSaldo } = useCheckoutAccount(userEmail);
   const codigo = useDiscountCode();
-  const recarga = useSimulatedTopUp();
+  const [modalRecarga, setModalRecarga] = useState(false);
   const { codigoAplicado } = codigo;
 
   const subtotal = items.reduce((sum, item) => sum + item.precioMXN * item.quantity, 0);
@@ -61,7 +61,7 @@ export default function CheckoutPage() {
     : descuento > 0 ? "Descuento lealtad RIZO" : "";
 
   // Saldo total en MXN
-  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + (DEMO_MODE ? saldoSimulado : 0);
+  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC);
   const precioConDescuento = items.length
     ? Math.round(subtotal * (1 - descuentoEfectivo / 100))
     : 0;
@@ -195,254 +195,38 @@ export default function CheckoutPage() {
         )}
 
         {estaLogueado && (
-          <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5 space-y-4">
-            <h3
-              className="text-sm font-semibold text-[#3E2723]"
-              style={{ fontFamily: "var(--font-playfair)" }}
-            >
-              Metodo de pago
-            </h3>
-
-            {/* Saldo RIZO */}
-            <div className={`flex items-center justify-between p-4 rounded-xl border-2 ${
-              tienesSaldo ? "border-[#8D6E63] bg-[#EFEBE9]" : "border-[#D7CCC8] bg-[#FAF8F5]"
-            }`}>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#8D6E63] flex items-center justify-center">
-                  <Wallet className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[#3E2723]">Saldo RIZO</p>
-                  <p className={`text-xs mt-0.5 font-medium ${tienesSaldo ? "text-green-600" : "text-[#A1887F]"}`}>
-                    Disponible: ${saldoMXN.toLocaleString("es-MX")} MXN
-                  </p>
-                </div>
-              </div>
-              {!tienesSaldo && (
-                DEMO_MODE ? (
-                  <button
-                    onClick={() => setModalRecarga(true)}
-                    className="text-xs font-semibold text-[#8D6E63] bg-[#EFEBE9] px-3 py-1.5 rounded-full hover:bg-[#D7CCC8] transition-colors"
-                  >
-                    Recargar
-                  </button>
-                ) : (
-                  <a
-                    href={stellarAddress
-                      ? `https://stellar.expert/explorer/testnet/account/${stellarAddress}`
-                      : "https://laboratory.stellar.org/#account-creator?network=testnet"}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-semibold text-[#8D6E63] bg-[#EFEBE9] px-3 py-1.5 rounded-full hover:bg-[#D7CCC8] transition-colors"
-                  >
-                    Agregar USDC
-                  </a>
-                )
-              )}
-            </div>
-
-            {!tienesSaldo && (
-              <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="text-xs font-semibold text-amber-700">Saldo insuficiente</p>
-                  <p className="text-xs text-amber-600 mt-0.5">
-                    {DEMO_MODE
-                      ? `Necesitas ${precioConDescuento} MXN. Recarga tu saldo para continuar.`
-                      : `Tu saldo USDC real es insuficiente para los ${precioConDescuento} MXN del pedido. Agrega USDC a tu cuenta Stellar para continuar.`}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+          <PaymentMethodCard
+            saldoMXN={saldoMXN}
+            tienesSaldo={tienesSaldo}
+            precioConDescuento={precioConDescuento}
+            onTopUp={() => setModalRecarga(true)}
+          />
         )}
 
-        {/* Desglose del total */}
-        <div className="bg-white rounded-2xl border border-[#D7CCC8] p-5">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-[#A1887F]">Subtotal</span>
-              <span className="text-sm font-medium text-[#3E2723]">${subtotal} MXN</span>
-            </div>
-            {descuentoEfectivo > 0 && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-green-700 font-medium">
-                  {fuenteDescuento} ({descuentoEfectivo}%)
-                </span>
-                <span className="text-sm font-medium text-green-600">
-                  -${subtotal - precioConDescuento} MXN
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-[#A1887F]">Comision</span>
-              <span className="text-sm font-medium text-green-600">$0.00</span>
-            </div>
-            <div className="border-t border-[#EFEBE9] pt-3 flex items-center justify-between">
-              <span className="font-semibold text-[#3E2723]">Total</span>
-              <div className="text-right">
-                {descuentoEfectivo > 0 && (
-                  <p className="text-xs text-[#A1887F] line-through">${subtotal} MXN</p>
-                )}
-                <span
-                  className="text-xl font-bold text-[#8D6E63]"
-                  style={{ fontFamily: "var(--font-playfair)" }}
-                >
-                  ${precioConDescuento} MXN
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <TotalBreakdown
+          subtotal={subtotal}
+          precioConDescuento={precioConDescuento}
+          descuentoEfectivo={descuentoEfectivo}
+          fuenteDescuento={fuenteDescuento}
+        />
 
-        {/* Error de pago */}
-        {errorPago && (
-          <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl p-4">
-            <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-red-700">{errorPago}</p>
-          </div>
-        )}
-
-        {/* Botón principal */}
-        {!estaLogueado ? (
-          <button
-            onClick={connect}
-            className="w-full flex items-center justify-center gap-2 bg-[#8D6E63] text-white py-4 rounded-2xl text-base font-semibold hover:bg-[#6D4C41] transition-colors"
-          >
-            Inicia sesion para comprar
-          </button>
-        ) : (
-          <>
-            <button
-              onClick={handlePagar}
-              disabled={pagando || !tienesSaldo}
-              className="w-full flex items-center justify-center gap-2 bg-[#8D6E63] text-white py-4 rounded-2xl text-base font-semibold hover:bg-[#6D4C41] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {pagando ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Procesando...
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="w-5 h-5" />
-                  Confirmar compra
-                </>
-              )}
-            </button>
-
-            {!tienesSaldo && (
-              DEMO_MODE ? (
-                <button
-                  onClick={() => setModalRecarga(true)}
-                  className="w-full flex items-center justify-center gap-2 border-2 border-[#8D6E63] text-[#8D6E63] py-4 rounded-2xl text-base font-semibold hover:bg-[#EFEBE9] transition-colors"
-                >
-                  <CreditCard className="w-5 h-5" />
-                  Recargar saldo
-                </button>
-              ) : (
-                <a
-                  href={stellarAddress
-                    ? `https://stellar.expert/explorer/testnet/account/${stellarAddress}`
-                    : "https://laboratory.stellar.org/#account-creator?network=testnet"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full flex items-center justify-center gap-2 border-2 border-[#8D6E63] text-[#8D6E63] py-4 rounded-2xl text-base font-semibold hover:bg-[#EFEBE9] transition-colors"
-                >
-                  <CreditCard className="w-5 h-5" />
-                  Agregar USDC en Stellar
-                </a>
-              )
-            )}
-          </>
-        )}
-
-        <p className="text-xs text-center text-[#A1887F]">
-          Pago seguro e instantaneo · Sin comisiones adicionales
-        </p>
+        <CheckoutActions
+          estaLogueado={estaLogueado}
+          pagando={pagando}
+          tienesSaldo={tienesSaldo}
+          errorPago={errorPago}
+          onLogin={connect}
+          onPay={pagar}
+          onTopUp={() => setModalRecarga(true)}
+        />
       </div>
 
-      {/* Modal Recargar Saldo */}
-      {DEMO_MODE && modalRecarga && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 space-y-5">
-
-            <div className="flex items-center justify-between">
-              <h3
-                className="text-lg font-semibold text-[#3E2723]"
-                style={{ fontFamily: "var(--font-playfair)" }}
-              >
-                Recargar saldo
-              </h3>
-              <button
-                onClick={() => setModalRecarga(false)}
-                className="w-8 h-8 rounded-full bg-[#FAF8F5] flex items-center justify-center hover:bg-[#EFEBE9] transition-colors"
-              >
-                <X className="w-4 h-4 text-[#6D4C41]" />
-              </button>
-            </div>
-
-            {/* Montos predefinidos */}
-            <div>
-              <p className="text-xs text-[#A1887F] mb-3">Selecciona el monto a recargar:</p>
-              <div className="grid grid-cols-4 gap-2">
-                {[100, 200, 500, 1000].map((monto) => (
-                  <button
-                    key={monto}
-                    onClick={() => setMontoRecarga(monto)}
-                    className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition-all ${
-                      montoRecarga === monto
-                        ? "border-[#8D6E63] bg-[#EFEBE9] text-[#3E2723]"
-                        : "border-[#D7CCC8] text-[#6D4C41] hover:border-[#8D6E63]"
-                    }`}
-                  >
-                    ${monto}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Métodos de pago */}
-            <div className="space-y-2">
-              <p className="text-xs text-[#A1887F] mb-2">Metodo de pago:</p>
-
-              {[
-                { icono: "💳", nombre: "Tarjeta Visa / Mastercard" },
-                { icono: "🏪", nombre: "OXXO Pay" },
-                { icono: "🏦", nombre: "Transferencia SPEI" },
-              ].map((metodo) => (
-                <div
-                  key={metodo.nombre}
-                  className="flex items-center justify-between p-3 rounded-xl border border-[#D7CCC8] bg-[#FAF8F5]"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-lg">{metodo.icono}</span>
-                    <span className="text-sm text-[#6D4C41]">{metodo.nombre}</span>
-                  </div>
-                  <span className="text-xs font-medium text-[#A1887F] bg-[#EFEBE9] px-2 py-0.5 rounded-full">
-                    Proximamente
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Simular recarga */}
-            <button
-              onClick={handleSimularRecarga}
-              disabled={recargado}
-              className="w-full py-3.5 rounded-2xl text-sm font-semibold transition-all bg-[#8D6E63] text-white hover:bg-[#6D4C41] disabled:opacity-70"
-            >
-              {recargado
-                ? `✓ Saldo agregado: +$${montoRecarga} MXN`
-                : `Simular recarga de $${montoRecarga} MXN`}
-            </button>
-
-            <p className="text-xs text-center text-[#A1887F]">
-              Tu saldo estara disponible en segundos
-            </p>
-          </div>
-        </div>
-      )}
+      <RecargarSaldoModal
+        isOpen={modalRecarga}
+        onClose={() => setModalRecarga(false)}
+        userEmail={userEmail || ""}
+        onSuccess={refrescarSaldo}
+      />
     </div>
   );
 }

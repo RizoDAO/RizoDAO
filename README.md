@@ -154,6 +154,47 @@ prisma/         Database schema, migrations and seed
 store/          Zustand stores (cart, tokens)
 ```
 
+
+---
+
+## 💳 Recargar saldo: USDC on-ramp with SEP-24
+
+Users can fund their wallet with USDC from fiat (MXN) through a SEP-24 interactive deposit flow. The flow uses Stellar's standard SEP-10 authentication + SEP-24 interactive deposit protocol against a Testnet anchor.
+
+### Flow
+
+1. **SEP-10 authentication** — the wallet requests a challenge from the anchor's `WEB_AUTH_ENDPOINT`, validates it with `WebAuth.readChallengeTx()`, signs it via Freighter, and submits it to obtain a JWT.
+2. **Initiate deposit** — with the JWT, the app calls `POST /sep24/transactions/deposit/interactive` with `asset_code`, `account`, `amount` and `lang=es`.
+3. **Interactive UI** — the anchor returns an interactive URL. The user completes KYC and the fiat payment in the anchor's hosted page (opened in a new tab).
+4. **Status polling** — the app polls `GET /sep24/transaction?id=...` every 5 seconds until the transaction reaches a terminal status (`completed`, `error`, `expired`, `refunded`).
+5. **Balance refresh** — on `completed`, the app re-fetches `/api/user/balances` (which reads Horizon Testnet live) to show the new USDC balance.
+
+All pending and error states are displayed in Spanish.
+
+### Entry points
+
+- **Checkout** (`app/(main)/checkout/page.tsx`) — "Recargar saldo" button in the balance card and in the insufficient-balance notice.
+- **Profile** (`components/profile/PerfilPage.tsx`) — "Recargar saldo" button in the "Mis tokens" card (own profile only).
+
+Both open the shared `components/wallet/RecargarSaldoModal.tsx`, which encapsulates the entire SEP-24 flow.
+
+### Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `NEXT_PUBLIC_SEP24_ANCHOR_DOMAIN` | `testanchor.stellar.org` | Anchor domain (SEP-24) |
+| `NEXT_PUBLIC_SEP24_ASSET_CODE` | `USDC` | Asset code to deposit (e.g. `USDC` or `SRT` on Testnet) |
+
+The anchor endpoints (`WEB_AUTH_ENDPOINT`, `TRANSFER_SERVER_SEP0024`, `SIGNING_KEY`) are defined in `lib/sep24.ts` and match `testanchor.stellar.org`.
+
+### Testnet notes
+
+- The anchor is **`testanchor.stellar.org`** (SDF's SEP-24 reference anchor). It supports `USDC`, `SRT` and `native` deposits.
+- The user's Stellar account must have a **USDC trustline** before the anchor can send USDC. The app can add it via `lib/stellarService.ts` (`addUSDCTrustline`).
+- On `testanchor.stellar.org`, the **USDC** deposit currently fails with an anchor-side `HostError: Error(Contract, #10)` during the on-chain transfer. The same flow with **SRT** completes end-to-end (verified: 4.74 SRT received on-chain). To test the full flow on Testnet, set `NEXT_PUBLIC_SEP24_ASSET_CODE=SRT` and add an SRT trustline.
+- The interactive reference UI is in English; the app's own status messages and error states are in Spanish.
+
+
 ---
 
 ## 🗺️ Roadmap

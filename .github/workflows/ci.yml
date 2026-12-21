@@ -47,6 +47,14 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test
+        run: npm test -- --ci --forceExit
+        env:
+          STELLAR_ENCRYPTION_KEY: "ci-dummy-stellar-encryption-key-0000"
+          STELLAR_NETWORK: "testnet"
+          NEXT_PUBLIC_RIZO_WALLET_ADDRESS: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          NEXTAUTH_SECRET: "ci-dummy-nextauth-secret-not-a-real-secret"
+
       - name: Build
         run: npx next build --webpack
 
