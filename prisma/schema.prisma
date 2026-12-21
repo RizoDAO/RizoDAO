@@ -164,11 +164,13 @@ model Appointment {
   stylistId    String?
   stylist      User?    @relation("StylistAppointments", fields: [stylistId], references: [id], onDelete: SetNull)
   date         DateTime
+  address      String?
   notes        String?
   tokensUsed   Int      @default(0)
   usdcAmount   Float    @default(0)
   status       String   @default("pending")
   stellarTxHash String?
+  reminderSentAt DateTime?
   createdAt    DateTime @default(now())
 
   @@index([userId, createdAt])
