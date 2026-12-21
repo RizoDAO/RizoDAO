@@ -129,10 +129,9 @@ cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 | `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
 | `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar keypair (testnet or mainnet, matching `STELLAR_NETWORK`) |
 | `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
-| `UPSTASH_REDIS_REST_URL` | ➖ | Upstash Redis REST endpoint — enables shared rate limiting across serverless instances |
-| `UPSTASH_REDIS_REST_TOKEN` | ➖ | Upstash Redis REST token (paired with the URL above) |
-| `STELLAR_NETWORK` | ➖ | `testnet` (default) or `mainnet`. **Switching this one variable changes every Stellar client**: Horizon URL, Soroban RPC URL, network passphrase, and USDC issuer. Friendbot funding is automatically disabled on mainnet. |
-| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token (default: `RIZO`) |
+| `NEXT_PUBLIC_DEMO_MODE` | ➖ | Enables checkout's simulated balance top-up only when set to `true` (defaults to `false`) |
+| `STELLAR_NETWORK` / `STELLAR_HORIZON_URL` | ➖ | Network and Horizon endpoint (defaults to Testnet) |
+| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token |
 | `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
 | `SBT_CONTRACT_ID` | ➖ | Deployed `rizo-sbt` contract ID |
 | `RESEND_API_KEY` / `EMAIL_FROM` | ➖ | Transactional email via Resend |
