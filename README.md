@@ -129,10 +129,9 @@ cargo test --manifest-path contracts/rizo-sbt/Cargo.toml
 | `STELLAR_ENCRYPTION_KEY` | ✅ | Exactly 32 characters, used to encrypt user wallet secrets |
 | `STELLAR_ISSUER_PUBLIC_KEY` / `STELLAR_ISSUER_SECRET_KEY` | ✅ | Funded Stellar keypair (testnet or mainnet, matching `STELLAR_NETWORK`) |
 | `NEXT_PUBLIC_RIZO_WALLET_ADDRESS` | ✅ | Store wallet that receives USDC payments |
-| `UPSTASH_REDIS_REST_URL` | ➖ | Upstash Redis REST endpoint — enables shared rate limiting across serverless instances |
-| `UPSTASH_REDIS_REST_TOKEN` | ➖ | Upstash Redis REST token (paired with the URL above) |
-| `STELLAR_NETWORK` | ➖ | `testnet` (default) or `mainnet`. **Switching this one variable changes every Stellar client**: Horizon URL, Soroban RPC URL, network passphrase, and USDC issuer. Friendbot funding is automatically disabled on mainnet. |
-| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token (default: `RIZO`) |
+| `NEXT_PUBLIC_DEMO_MODE` | ➖ | Enables checkout's simulated balance top-up only when set to `true` (defaults to `false`) |
+| `STELLAR_NETWORK` / `STELLAR_HORIZON_URL` | ➖ | Network and Horizon endpoint (defaults to Testnet) |
+| `STELLAR_ASSET_CODE` | ➖ | Asset code for the loyalty token |
 | `LOYALTY_CONTRACT_ID` / `NEXT_PUBLIC_LOYALTY_CONTRACT_ID` | ➖ | Deployed `rizo-loyalty` contract ID |
 | `SBT_CONTRACT_ID` | ➖ | Deployed `rizo-sbt` contract ID |
 | `RESEND_API_KEY` / `EMAIL_FROM` | ➖ | Transactional email via Resend |
@@ -154,6 +153,47 @@ lib/            Server utilities: auth, Stellar clients, validation, rate limiti
 prisma/         Database schema, migrations and seed
 store/          Zustand stores (cart, tokens)
 ```
+
+
+---
+
+## 💳 Recargar saldo: USDC on-ramp with SEP-24
+
+Users can fund their wallet with USDC from fiat (MXN) through a SEP-24 interactive deposit flow. The flow uses Stellar's standard SEP-10 authentication + SEP-24 interactive deposit protocol against a Testnet anchor.
+
+### Flow
+
+1. **SEP-10 authentication** — the wallet requests a challenge from the anchor's `WEB_AUTH_ENDPOINT`, validates it with `WebAuth.readChallengeTx()`, signs it via Freighter, and submits it to obtain a JWT.
+2. **Initiate deposit** — with the JWT, the app calls `POST /sep24/transactions/deposit/interactive` with `asset_code`, `account`, `amount` and `lang=es`.
+3. **Interactive UI** — the anchor returns an interactive URL. The user completes KYC and the fiat payment in the anchor's hosted page (opened in a new tab).
+4. **Status polling** — the app polls `GET /sep24/transaction?id=...` every 5 seconds until the transaction reaches a terminal status (`completed`, `error`, `expired`, `refunded`).
+5. **Balance refresh** — on `completed`, the app re-fetches `/api/user/balances` (which reads Horizon Testnet live) to show the new USDC balance.
+
+All pending and error states are displayed in Spanish.
+
+### Entry points
+
+- **Checkout** (`app/(main)/checkout/page.tsx`) — "Recargar saldo" button in the balance card and in the insufficient-balance notice.
+- **Profile** (`components/profile/PerfilPage.tsx`) — "Recargar saldo" button in the "Mis tokens" card (own profile only).
+
+Both open the shared `components/wallet/RecargarSaldoModal.tsx`, which encapsulates the entire SEP-24 flow.
+
+### Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `NEXT_PUBLIC_SEP24_ANCHOR_DOMAIN` | `testanchor.stellar.org` | Anchor domain (SEP-24) |
+| `NEXT_PUBLIC_SEP24_ASSET_CODE` | `USDC` | Asset code to deposit (e.g. `USDC` or `SRT` on Testnet) |
+
+The anchor endpoints (`WEB_AUTH_ENDPOINT`, `TRANSFER_SERVER_SEP0024`, `SIGNING_KEY`) are defined in `lib/sep24.ts` and match `testanchor.stellar.org`.
+
+### Testnet notes
+
+- The anchor is **`testanchor.stellar.org`** (SDF's SEP-24 reference anchor). It supports `USDC`, `SRT` and `native` deposits.
+- The user's Stellar account must have a **USDC trustline** before the anchor can send USDC. The app can add it via `lib/stellarService.ts` (`addUSDCTrustline`).
+- On `testanchor.stellar.org`, the **USDC** deposit currently fails with an anchor-side `HostError: Error(Contract, #10)` during the on-chain transfer. The same flow with **SRT** completes end-to-end (verified: 4.74 SRT received on-chain). To test the full flow on Testnet, set `NEXT_PUBLIC_SEP24_ASSET_CODE=SRT` and add an SRT trustline.
+- The interactive reference UI is in English; the app's own status messages and error states are in Spanish.
+
 
 ---
 

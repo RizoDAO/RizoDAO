@@ -5,7 +5,6 @@ import { useAccesly } from "accesly";
 import { useCartStore } from "@/store/cartStore";
 import { useCheckoutAccount } from "@/hooks/useCheckoutAccount";
 import { useDiscountCode } from "@/hooks/useDiscountCode";
-import { useSimulatedTopUp } from "@/hooks/useSimulatedTopUp";
 import { useCheckoutPayment } from "@/hooks/useCheckoutPayment";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import { CheckoutHeader } from "@/components/checkout/CheckoutHeader";
@@ -15,9 +14,11 @@ import { DiscountCodeCard } from "@/components/checkout/DiscountCodeCard";
 import { PaymentMethodCard } from "@/components/checkout/PaymentMethodCard";
 import { TotalBreakdown } from "@/components/checkout/TotalBreakdown";
 import { CheckoutActions } from "@/components/checkout/CheckoutActions";
-import { TopUpModal } from "@/components/checkout/TopUpModal";
+import RecargarSaldoModal from "@/components/wallet/RecargarSaldoModal";
+import { useState } from "react";
 
 const MXN_PER_USDC = 19;
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -28,14 +29,30 @@ export default function CheckoutPage() {
   const userEmail = session?.user?.email || wallet?.email;
   const estaLogueado = !!userEmail;
 
-  const { saldoUSDC, descuento } = useCheckoutAccount(userEmail);
+  const { saldoUSDC, descuento, refrescarSaldo } = useCheckoutAccount(userEmail);
   const codigo = useDiscountCode();
-  const recarga = useSimulatedTopUp();
+  const [modalRecarga, setModalRecarga] = useState(false);
   const { codigoAplicado } = codigo;
 
   const subtotal = items.reduce((sum, item) => sum + item.precioMXN * item.quantity, 0);
   const totalTokens = items.reduce((sum, item) => sum + item.tokens * item.quantity, 0);
   const productName = items.map(item => `${item.nombre} x${item.quantity}`).join(", ");
+  const [saldoUSDC, setSaldoUSDC] = useState(0);
+  const [stellarAddress, setStellarAddress] = useState<string | null>(null);
+  const [saldoSimulado, setSaldoSimulado] = useState(0);
+  const [pagando, setPagando] = useState(false);
+  const [errorPago, setErrorPago] = useState<string | null>(null);
+  const [modalRecarga, setModalRecarga] = useState(false);
+  const [montoRecarga, setMontoRecarga] = useState(200);
+  const [recargado, setRecargado] = useState(false);
+  const [descuento, setDescuento] = useState(0); // loyalty tier: 0, 10 o 15
+  const [codigoInput, setCodigoInput] = useState("");
+  const [codigoAplicado, setCodigoAplicado] = useState<{ code: string; discount: number; description: string } | null>(null);
+  const [validandoCodigo, setValidandoCodigo] = useState(false);
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
+
+  const userEmail = session?.user?.email || wallet?.email;
+  const estaLogueado = !!userEmail;
 
   // Descuento efectivo: el mayor entre loyalty tier y código canjeado
   const descuentoEfectivo = Math.max(descuento, codigoAplicado?.discount ?? 0);
@@ -44,23 +61,112 @@ export default function CheckoutPage() {
     : descuento > 0 ? "Descuento lealtad RIZO" : "";
 
   // Saldo total en MXN
-  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC) + recarga.saldoSimulado;
+  const saldoMXN = Math.round(saldoUSDC * MXN_PER_USDC);
   const precioConDescuento = items.length
     ? Math.round(subtotal * (1 - descuentoEfectivo / 100))
     : 0;
   const tienesSaldo = items.length ? saldoMXN >= precioConDescuento : false;
 
-  const { pagando, errorPago, pagar } = useCheckoutPayment({
-    userEmail,
-    items,
-    discountCode: codigoAplicado?.code,
-    productName,
-    precioConDescuento,
-    subtotal,
-    descuentoEfectivo,
-  });
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const mounted = useHasMounted();
+  // Cargar saldo interno del usuario
+  useEffect(() => {
+    if (!userEmail) return;
+    fetch(`/api/user/balances?email=${encodeURIComponent(userEmail)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data.usdc === "number") setSaldoUSDC(data.usdc);
+        if (typeof data.stellarAddress === "string") setStellarAddress(data.stellarAddress);
+      })
+      .catch(() => {});
+  }, [userEmail]);
+
+  // Obtener descuento por lealtad desde el contrato Soroban
+  useEffect(() => {
+    if (!userEmail) return;
+    fetch(`/api/loyalty/discount?email=${encodeURIComponent(userEmail)}`)
+      .then((r) => r.json())
+      .then((data) => { if (typeof data.discount === "number") setDescuento(data.discount); })
+      .catch(() => {});
+  }, [userEmail]);
+
+  const handleSimularRecarga = () => {
+    if (!DEMO_MODE) return;
+    setSaldoSimulado((prev) => prev + montoRecarga);
+    setRecargado(true);
+    setTimeout(() => {
+      setModalRecarga(false);
+      setRecargado(false);
+    }, 1500);
+  };
+
+  const handleAplicarCodigo = async () => {
+    const code = codigoInput.trim().toUpperCase();
+    if (!code) return;
+    setValidandoCodigo(true);
+    setErrorCodigo(null);
+    try {
+      const res = await fetch(`/api/discount/validate?code=${encodeURIComponent(code)}`);
+      const data = await res.json();
+      if (!data.valid) {
+        setErrorCodigo(data.error || "Código inválido");
+        setCodigoAplicado(null);
+      } else {
+        setCodigoAplicado({ code, discount: data.discount, description: data.description });
+        setCodigoInput("");
+      }
+    } catch {
+      setErrorCodigo("Error al validar el código");
+    } finally {
+      setValidandoCodigo(false);
+    }
+  };
+
+  const handlePagar = async () => {
+    if (!userEmail || !items.length || pagando) return;
+    setPagando(true);
+    setErrorPago(null);
+
+    try {
+      const res = await fetch("/api/pago", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userEmail,
+          items: items.map(({ id, quantity }) => ({ id, quantity })),
+          paymentAsset: "USDC",
+          ...(codigoAplicado ? { discountCode: codigoAplicado.code } : {}),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!data.success) {
+        setErrorPago(data.error || "Error al procesar el pago");
+        return;
+      }
+
+      setPagoExitoso({
+        txHash: data.txHash,
+        txOnChain: data.txOnChain,
+        producto: productName,
+        precioMXN: precioConDescuento,
+        precioOriginal: subtotal,
+        descuentoAplicado: descuentoEfectivo,
+        tokens: data.tokensGanados,
+      });
+      clearCart();
+
+      router.push("/pago-exitoso");
+    } catch {
+      setErrorPago("Error de conexion. Intenta de nuevo.");
+    } finally {
+      setPagando(false);
+    }
+  };
 
   if (!mounted) return null;
   if (!items.length) return <div className="p-8 text-center">
@@ -93,7 +199,7 @@ export default function CheckoutPage() {
             saldoMXN={saldoMXN}
             tienesSaldo={tienesSaldo}
             precioConDescuento={precioConDescuento}
-            onTopUp={recarga.abrirModal}
+            onTopUp={() => setModalRecarga(true)}
           />
         )}
 
@@ -111,19 +217,16 @@ export default function CheckoutPage() {
           errorPago={errorPago}
           onLogin={connect}
           onPay={pagar}
-          onTopUp={recarga.abrirModal}
+          onTopUp={() => setModalRecarga(true)}
         />
       </div>
 
-      {recarga.modalAbierto && (
-        <TopUpModal
-          montoRecarga={recarga.montoRecarga}
-          recargado={recarga.recargado}
-          onSelectMonto={recarga.setMontoRecarga}
-          onSimular={recarga.simularRecarga}
-          onClose={recarga.cerrarModal}
-        />
-      )}
+      <RecargarSaldoModal
+        isOpen={modalRecarga}
+        onClose={() => setModalRecarga(false)}
+        userEmail={userEmail || ""}
+        onSuccess={refrescarSaldo}
+      />
     </div>
   );
 }
